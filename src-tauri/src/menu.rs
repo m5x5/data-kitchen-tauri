@@ -1,7 +1,9 @@
 //! Native menu. Custom items are forwarded to the frontend as a "menu" event with the
 //! item id; the Bookmarks menu is rebuilt from the frontend whenever bookmarks change.
 use serde::Deserialize;
-use tauri::menu::{Menu, MenuItem, MenuItemBuilder, PredefinedMenuItem, Submenu, SubmenuBuilder};
+use tauri::menu::{Menu, MenuItem, MenuItemBuilder, Submenu, SubmenuBuilder};
+#[cfg(target_os = "macos")]
+use tauri::menu::PredefinedMenuItem;
 use tauri::{AppHandle, Emitter, Manager, Wry};
 
 #[derive(Deserialize, Debug, Clone)]

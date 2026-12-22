@@ -286,12 +286,12 @@ mod guard {
     }
 
     unsafe extern "C" fn saved(store: *mut glib::gobject_ffi::GObject, result: *mut gio::ffi::GAsyncResult, data: *mut c_void) {
-        let w = Box::from_raw(data as *mut Waiting);
+        let Waiting { rules, tx } = *Box::from_raw(data as *mut Waiting);
         let filter = ffi::webkit_user_content_filter_store_save_finish(store as *mut ffi::WebKitUserContentFilterStore, result, std::ptr::null_mut());
         if !filter.is_null() {
-            FILTERS.with_borrow_mut(|f| f.insert(w.rules, filter));
+            FILTERS.with_borrow_mut(|f| f.insert(rules, filter));
         }
-        let _ = w.tx.send(!filter.is_null());
+        let _ = tx.send(!filter.is_null());
     }
 
     pub fn prepare(app: &AppHandle, rules: &str) -> Result<(), String> {
