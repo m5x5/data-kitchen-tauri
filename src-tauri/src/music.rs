@@ -367,7 +367,7 @@ async fn scan_into(app: &tauri::AppHandle, path: PathBuf) -> Result<Folder, Stri
 pub async fn music_pick_folder(window: crate::MainWindow, ctx: tauri::State<'_, crate::AppCtx>) -> Result<Option<Folder>, String> {
     let app = window.app_handle().clone();
     // E2E builds only: nobody can operate the native dialog there.
-    if ctx.e2e.is_some() {
+    if cfg!(feature = "e2e") && ctx.e2e.is_some() {
         let p = std::env::var_os("DK_E2E_MUSIC_FOLDER").ok_or("DK_E2E_MUSIC_FOLDER is not set")?;
         return scan_into(&app, p.into()).await.map(Some);
     }

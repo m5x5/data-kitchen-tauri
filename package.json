@@ -1,7 +1,7 @@
 {
   "name": "data-kitchen-tauri",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.1.1",
   "type": "module",
   "description": "Data Kitchen: the SolidOS databrowser as a small native desktop app (Tauri v2)",
   "license": "MIT",

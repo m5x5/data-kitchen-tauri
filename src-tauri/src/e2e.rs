@@ -184,6 +184,9 @@ impl E2e {
 
     /// Test-only pod settings: owner = test WebID, trust only the test IdP, its CA, loopback.
     pub fn apply_pod_overrides(&self, s: &mut crate::pod::PodSettings) {
+        if !cfg!(feature = "e2e") {
+            return;
+        }
         if let Ok(o) = std::env::var("DK_POD_OWNER") {
             s.owner_web_id = o;
         }
@@ -247,6 +250,9 @@ impl E2e {
     /// A top-level navigation to the test IdP (the authorize URL): answer the login
     /// interaction from Rust and send the webview to the redirect (callback) URL.
     pub fn intercept_navigation(&self, app: &AppHandle, url: &url::Url) -> bool {
+        if !cfg!(feature = "e2e") {
+            return false;
+        }
         let Some(idp) = &self.idp else { return false };
         if url.origin().ascii_serialization() != idp.origin {
             return false;
@@ -277,6 +283,9 @@ impl E2e {
     /// A login at a REAL identity provider (smoke test): screenshot its login page after it has
     /// loaded, record the URL host, and end the run. Nothing is typed into the page.
     pub fn external_page(&self, app: &AppHandle, url: &url::Url) {
+        if !cfg!(feature = "e2e") {
+            return;
+        }
         if self.external_seen.swap(true, std::sync::atomic::Ordering::SeqCst) {
             return;
         }
@@ -429,6 +438,9 @@ pub fn e2e_finish(app: AppHandle, ctx: tauri::State<'_, crate::AppCtx>, result: 
 #[tauri::command]
 pub fn e2e_fill_account(window: crate::MainWindow, ctx: tauri::State<'_, crate::AppCtx>, who: String, email: String, password: String) -> Result<(), String> {
     let _ = e2e(&ctx)?;
+    if !cfg!(feature = "e2e") {
+        return Err("not in E2E mode".into());
+    }
     let dir = PathBuf::from(std::env::var_os("DK_E2E_IDP").ok_or("no test IdP")?);
     let file = dir.with_file_name("idp").join("test-account.json");
     let all: Value = serde_json::from_str(&std::fs::read_to_string(file).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;

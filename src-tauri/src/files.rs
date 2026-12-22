@@ -201,7 +201,7 @@ pub async fn files_pick(window: crate::MainWindow, ctx: tauri::State<'_, crate::
         _ => return Err("unknown kind".into()),
     };
     // E2E builds only: nobody can operate the native dialog there.
-    let paths: Vec<PathBuf> = if ctx.e2e.is_some() {
+    let paths: Vec<PathBuf> = if cfg!(feature = "e2e") && ctx.e2e.is_some() {
         let base = PathBuf::from(std::env::var_os("DK_E2E_FILES").ok_or("DK_E2E_FILES is not set")?);
         match kind.as_str() {
             "save-file" => vec![base.join("save").join(name.as_deref().and_then(|n| Path::new(n).file_name()).ok_or("no name")?)],

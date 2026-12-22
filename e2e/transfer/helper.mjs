@@ -18,15 +18,22 @@ tls.setDefaultCACertificates([...tls.getCACertificates('default'), readFileSync(
 const TEST = account.webId, OTHER = account.other.webId, CSS = `${issuer}other/`
 const disk = (name) => join(RUN, 'app/pod/root/me/tri', name)
 
+const why = (e) => [e.message, e.cause?.code ?? e.cause?.message].filter(Boolean).join(': ')
+/** Every second attempt, of any kind. It is part of each answer, so that a fault that went away is still seen. */
+let retries = 0
+/** Once more after a failed connection: idle connections are closed while this process is busy comparing. Never for a write, never because of an answer. */
+const twice = async (what, f) => { try { return await f() } catch (e) { retries++; console.log('AGAIN', what, why(e)); return f() } }
 const sessions = new Map()
 async function as(who, url, init) {
   let s = sessions.get(who)
   if (!s || Date.now() - s.at > 240_000) {
     const a = who === TEST ? account : account.other
-    s = { at: Date.now(), login: loginClientCredentials({ issuer, email: a.email, password: a.password }) }
+    s = { at: Date.now(), login: twice(`login ${who}`, () => loginClientCredentials({ issuer, email: a.email, password: a.password })) }
     sessions.set(who, s)
+    s.login.catch(() => sessions.delete(who)) // a failed login is not kept for the next requests
   }
-  return dpopFetch(await s.login, url, init)
+  const login = await s.login, ask = () => dpopFetch(login, url, init)
+  return ['GET', 'HEAD'].includes(init?.method ?? 'GET') ? twice(url, ask) : ask()
 }
 const owner = (url) => (url.startsWith(POD) ? TEST : OTHER)
 const get = (url, init) => as(owner(url), url, init)
@@ -42,21 +49,22 @@ async function readOnce(url) {
     r = await get(url, { headers: { accept: '*/*' } })
     for await (const c of r.body ?? []) { parts.push(c); n += c.length }
     return { status: r.status, body: Buffer.concat(parts).toString('utf8') }
-  } catch (e) { return { status: r?.status, broken: `${e.message}: status ${r?.status}, content-length ${r?.headers.get('content-length') ?? 'not given'}, ${n} bytes received` } }
+  } catch (e) { return { status: r?.status, broken: `${why(e)}: status ${r?.status}, content-length ${r?.headers.get('content-length') ?? 'not given'}, ${n} bytes received` } }
 }
 let again = Promise.resolve()
 /**
  * Reads a file; if the body breaks off, logs it and reads the same URL again, one at a time.
- * Compare only after ALL reads: Community Solid Server ends a response nobody has read from for 6 s ("Lock expired"),
- * and comparing large Turtle keeps this process busy for longer than that.
+ * Compare only after ALL reads: comparing large Turtle keeps this process busy for seconds, and a download that
+ * nobody reads in the meantime times out.
  */
 async function read(url) {
   const first = await readOnce(url)
   if (!first.broken) return first
+  retries++
   console.log('BROKEN OFF', url, first.broken)
   const second = await (again = again.then(() => readOnce(url)))
   console.log('  read again', url, second.broken ?? `complete: status ${second.status}, ${Buffer.byteLength(second.body)} bytes`)
-  return { ...second, retried: true }
+  return second
 }
 
 /** name → path → { body, type, rule }. What must be in the folder. */
@@ -112,16 +120,16 @@ async function verify({ name, dst, done }) {
   const bad = [], n = { src: 0, dst: 0, files: m.files.size }
   const canon = async (text, base, map) => canonicalNQuads(rebaseQuads(parse(text, base, 'text/turtle'), map))
   const got = new Map()
-  let retried = 0
+  const before = retries
   await each([...m.files.keys()], async (p) => {
-    for (const r of await Promise.all([src + p, to + p].map(async (url) => {
+    await Promise.all([src + p, to + p].map(async (url) => {
       const r = await read(url)
-      if (r.status === 200 && !r.broken) { const s = await fetch(url, { headers: { accept: '*/*' } }); r.anon = s.status; await s.body?.cancel() }
+      if (r.status === 200 && !r.broken) { const s = await twice(url, () => fetch(url, { headers: { accept: '*/*' } })); r.anon = s.status; await s.body?.cancel() }
       got.set(url, r)
-      return r
-    }))) if (r.retried) retried++
+    }))
   })
   await each(m.files, async ([p, f]) => {
+    await new Promise(setImmediate) // see closed connections between two files
     const look = async (url, isCopy) => {
       const { status, body, broken, anon } = got.get(url)
       got.delete(url)
@@ -146,7 +154,7 @@ async function verify({ name, dst, done }) {
     if (done === 'moved' && a !== 'gone') bad.push(`original ${p} is still there`)
   })
   for (const root of [src, to]) for (const p of await walk(root)) if (!p.endsWith('/') && !m.files.has(p)) bad.push(`unexpected file ${root}${p}`)
-  return { ...n, ...(retried ? { retried } : {}), bad: bad.length, first: bad.slice(0, 6) }
+  return { ...n, ...(retries > before ? { retried: retries - before } : {}), bad: bad.length, first: bad.slice(0, 6) }
 }
 
 const actions = {
@@ -233,10 +241,11 @@ createServer(async (q, a) => {
   if (q.method === 'OPTIONS' || q.headers.origin !== origin) return a.writeHead(q.method === 'OPTIONS' ? 204 : 403).end()
   let body = ''
   for await (const c of q) body += c
-  const t = Date.now(), name = q.url.slice(1)
+  const t = Date.now(), name = q.url.slice(1), before = retries
+  const again = () => (retries > before ? { retries: retries - before } : {})
   try {
     const r = await actions[name](JSON.parse(body))
     console.log(name, body, Date.now() - t, 'ms', JSON.stringify(r ?? null))
-    a.end(JSON.stringify({ ok: r ?? null }))
-  } catch (e) { console.log(name, body, 'FAILED', e.stack); a.end(JSON.stringify({ error: String(e.message) })) }
+    a.end(JSON.stringify({ ok: r ?? null, ...again() }))
+  } catch (e) { console.log(name, body, 'FAILED', e.stack); a.end(JSON.stringify({ error: why(e), ...again() })) }
 }).listen(Number(port), '127.0.0.1', () => console.log('ready', existsSync(RUN)))

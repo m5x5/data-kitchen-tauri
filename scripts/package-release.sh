@@ -7,6 +7,13 @@
 # and runs scripts/check-release.sh on it. Refuses to touch an existing release/<version>/.
 # Nothing is installed.
 #
+# Build first with the paths of this machine left out:
+#   RUSTFLAGS="--remap-path-prefix=$HOME=~" VITE_DK_OFF_FEATURES=transfer,notes,e2e pnpm tauri build --bundles app
+# It also adds the licence texts, for which SPARQ_SRC=<sparq checkout> is needed (those of the pod server), replaces
+# the home folder in the pod server's paths and refuses any file that still names it. The files for a public download
+# (.dmg, .zip, SHA256SUMS.txt) are made only from a build without the notes tool, which is not public, and without
+# the test runner: "notes" and "e2e" switched off as above.
+#
 # 2.1.0 rule: "Copy and sync" (src/features/transfer) has known data-loss bugs, so a bundle whose
 # frontend was not built with VITE_DK_OFF_FEATURES containing "transfer" is refused. The check reads
 # the list that build.rs put into the binary (BUILD_OFF_FEATURES in src-tauri/src/lib.rs), not the
@@ -27,6 +34,7 @@ check_off() {
 if [ "${1:-}" = "--check-binary" ]; then check_off "${2:?binary}"; exit $?; fi
 VERSION="${1:?usage: scripts/package-release.sh <version>}"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a version: $VERSION"; exit 2; }
+[ -f "${SPARQ_SRC:-}/crates/sparq-lws-core/Cargo.toml" ] || { echo "SPARQ_SRC must name the sparq checkout of the pod server: its licence texts belong in the app"; exit 2; }
 SRC="$ROOT/src-tauri/target/release/bundle/macos/Data Kitchen.app"
 DEST_DIR="$ROOT/release/$VERSION"
 DEST="$DEST_DIR/Data Kitchen.app"
@@ -35,9 +43,25 @@ DEST="$DEST_DIR/Data Kitchen.app"
 built=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$SRC/Contents/Info.plist")
 [ "$built" = "$VERSION" ] || { echo "the bundle is version $built, not $VERSION"; exit 4; }
 check_off "$SRC/Contents/MacOS/data-kitchen" || exit 5
+OFF=",$(check_off "$SRC/Contents/MacOS/data-kitchen" | sed 's/.*\[\(.*\)\]/\1/'),"
+off() { case "$OFF" in (*",$1,"*) return 0;; (*) return 1;; esac; }
 
 mkdir -p "$DEST_DIR"
 ditto "$SRC" "$DEST"
+xattr -cr "$DEST"
+# Only source paths in error messages; the same length, so nothing in the file moves.
+python3 - "$DEST/Contents/MacOS/sparq-lws-core" "$HOME" <<'PY'
+import sys
+path, home = sys.argv[1], sys.argv[2].encode()
+b = open(path, "rb").read(); n = b.count(home)
+stand_in = (b"/Users/builder" + b"_" * len(home))[:len(home)]
+open(path, "r+b").write(b.replace(home, stand_in)); print(f"pod server: home folder replaced in {n} paths")
+PY
+# Debug symbols name the build folders; the build leaves them in when cargo's own strip is switched off.
+/usr/bin/strip -S "$DEST/Contents/MacOS/data-kitchen" 2>/dev/null
+mkdir -p "$DEST/Contents/Resources"
+python3 "$ROOT/scripts/licenses.py" "$DEST/Contents/Resources/LICENSES.txt" "$SPARQ_SRC" $(off notes && echo annotate-widget)
+if grep -rlaF "$HOME" "$DEST"; then echo "REFUSED: these files name the home folder of this machine"; exit 6; fi
 codesign --force --sign - "$DEST/Contents/MacOS/sparq-lws-core"
 codesign --force --sign - "$DEST"
 codesign --verify --deep --strict --verbose=2 "$DEST"
@@ -53,14 +77,16 @@ AW="$ROOT/../annotate-widget/dist"
   echo "version $VERSION, packaged $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   check_off "$DEST/Contents/MacOS/data-kitchen"
   (cd "$DEST/Contents/MacOS" && shasum -a 256 data-kitchen sparq-lws-core)
-  if [ -d "$AW" ]; then
+  if off notes; then
+    echo "annotate-widget: not in this build"
+  elif [ -d "$AW" ]; then
     echo "annotate-widget/dist: $(cd "$AW" && find . -type f | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256 | cut -d' ' -f1) ($(find "$AW" -type f | wc -l | tr -d ' ') files)"
     (cd "$AW" && find . -type f | LC_ALL=C sort | xargs shasum -a 256)
   else
     echo "annotate-widget/dist: not present"
   fi
   AL="$ROOT/../annotate-widget/lib"
-  if [ -d "$AL" ]; then
+  if off notes; then :; elif [ -d "$AL" ]; then
     echo "annotate-widget/lib: $(cd "$AL" && find . -type f | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256 | cut -d' ' -f1) ($(find "$AL" -type f | wc -l | tr -d ' ') files)"
     (cd "$AL" && find . -type f | LC_ALL=C sort | xargs shasum -a 256)
   else
@@ -68,3 +94,14 @@ AW="$ROOT/../annotate-widget/dist"
   fi
 } > "$DEST_DIR/BUILD-INFO.txt"
 grep -E "^(version|switched|annotate-widget/)" "$DEST_DIR/BUILD-INFO.txt"
+
+off notes && off e2e || { echo "no download files: this build has the notes tool or the test runner in it"; exit 0; }
+NAME="Data-Kitchen-$VERSION-macos-$(uname -m)"
+STAGE="$(mktemp -d)"
+ditto "$DEST" "$STAGE/Data Kitchen.app"
+ln -s /Applications "$STAGE/Applications"
+cp "$DEST/Contents/Resources/LICENSES.txt" "$STAGE/Licences.txt"
+hdiutil create -quiet -volname "Data Kitchen $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO "$DEST_DIR/$NAME.dmg"
+rm -rf "$STAGE"
+ditto -c -k --norsrc --noextattr --keepParent "$DEST" "$DEST_DIR/$NAME.zip"
+(cd "$DEST_DIR" && shasum -a 256 "$NAME.dmg" "$NAME.zip" | tee SHA256SUMS.txt)

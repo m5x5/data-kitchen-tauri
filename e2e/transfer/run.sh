@@ -12,6 +12,8 @@ export DK_E2E_WEB_PORT=$(python3 -c 'import socket;s=socket.socket();s.bind(("12
 [ $# -eq 0 ] && set -- 80-transfer 81-transfer-restart 82-transfer-interrupted
 bash -c "$(cat "$ROOT/scripts/e2e.sh")" "$ROOT/scripts/e2e.sh" "$APP" "$@"
 FAILED=$?
+# A check that only succeeded at the second attempt is not hidden by a PASS.
+echo "Checker: $(grep -cE '^(AGAIN|BROKEN OFF) ' "$OUT/stand-in.log") second attempts (AGAIN and BROKEN OFF in $OUT/stand-in.log)"
 while security find-generic-password -s "$SERVICE" >/dev/null 2>&1; do security delete-generic-password -s "$SERVICE" >/dev/null 2>&1 || break; done
 exit $FAILED
 }

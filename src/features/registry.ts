@@ -51,7 +51,7 @@ export function runFeatureMenu(menuId: string, openPage: (uri: string) => void):
 
 /**
  * Features left out of a build: `VITE_DK_OFF_FEATURES=archive,news pnpm build` (comma-separated ids).
- * For shipping a build while a feature's tests are still red; the code is bundled but never started.
+ * For shipping a build while a feature's tests are still red. vite.config.ts leaves the feature's entry out of the bundle.
  */
 export function switchedOff(env: string | undefined = (import.meta as any).env?.VITE_DK_OFF_FEATURES): Set<string> {
   return new Set((env ?? '').split(',').map((x) => x.trim()).filter(Boolean))

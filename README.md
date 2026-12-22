@@ -140,7 +140,7 @@ the isolation of web tabs (38) and of outside content in the main window (39).
 
 | Child webviews | Missing compared to the Mac backend |
 |---|---|
-| all | Tauri does not say whether a request comes from a frame or whether a page failed to load (a time limit stands in); it gives no reason for a blocked request inside a page, so the note appears only for frames and navigation; pop-ups and downloads without a click are only limited to two per second (on the Mac WebKit itself asks for the click) |
+| all | Tauri's `ipc:` address exists in these pages too; it refuses every call without the app's key (error 500), while the Mac backend has no such address. Tauri does not say whether a request comes from a frame or whether a page failed to load (a time limit stands in); it gives no reason for a blocked request inside a page, so the note appears only for frames and navigation; pop-ups and downloads without a click are only limited to two per second (on the Mac WebKit itself asks for the click) |
 | Windows | network block through Chromium's `--host-resolver-rules` (from its documentation); each local host you open gets its own data folder; Tauri's IPC script stays in the page and only the permissions refuse it; back and forward are always enabled after the second page |
 | Linux | same content rules as on the Mac, WebRTC off by setting; Tauri places the view in a GTK container meant for X11 and Wayland, but position and stacking on Wayland are unchecked |
 
@@ -212,8 +212,9 @@ the isolation of web tabs (38) and of outside content in the main window (39).
   away in the pane bar. Adding an address while panes are on loads it at once; an address that
   failed is tried again on the next change.
 - **Switching a feature off in a build**: `VITE_DK_OFF_FEATURES=archive pnpm exec vite build`
-  leaves those feature ids out (bundled, never started). Used for builds handed out while
-  a feature's tests are still red.
+  leaves those feature ids out of the bundle. Used for builds handed out while a feature's tests are
+  still red. `e2e` leaves out the test runner. Public downloads are built with `transfer,notes,e2e`
+  (`scripts/package-release.sh`). An E2E binary needs the runner: run `pnpm build` again before building one.
 - **Neutral defaults.** A fresh install starts on the start page with bookmarks to the local pod
   and a few public resources; no personal pod, login provider or pane list is built in
   (`src/core/config.ts`, `src-tauri/src/store.rs`). An existing `config.json` keeps its values
@@ -226,6 +227,10 @@ the isolation of web tabs (38) and of outside content in the main window (39).
   purpose (02 checks what 01 saved, 41 what 40 saved, 51 what 50 saved). `71-dashboard` tests a
   fresh install and needs its own data folder: run it in a separate call
   (`scripts/e2e.sh <binary> 71-dashboard`), because 50-plugins sets a weather place.
+- **Known test problem: `20-files` with an optimized build.** The step "stop a running move" expects to stop
+  while files are still being copied. An optimized build is often already deleting the originals by then, so
+  the step fails with "source has …" (fewer than 80). No file is lost: all 80 are at the target. It passes with
+  debug builds.
 - **Opening the pod's folder**: a dedicated command reveals only the embedded pod's data folder
   (path from Rust state). `open_external` allows only http, https and mailto.
 - **E2E support is compiled in only with the `e2e` cargo feature** (`scripts/e2e.sh` builds with
@@ -233,7 +238,7 @@ the isolation of web tabs (38) and of outside content in the main window (39).
   does not trust, and which must not be added to the keychain) through Rust and answers its login
   form. In debug E2E builds only, `DK_E2E_FRONTEND` can point the window at another local frontend
   build (for before/after screenshots). `scripts/check-release.sh` verifies that the shipped binary
-  never reads `DK_E2E` and has no other frontend. Some test commands are in every build and refuse to work.
+  never reads `DK_E2E` and has no other frontend. The names of the test commands are in every build; they refuse to work.
 
 ## Known limitations
 

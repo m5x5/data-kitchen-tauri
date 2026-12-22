@@ -35,6 +35,26 @@ function copyMashlib(): Plugin {
   }
 }
 
+/**
+ * VITE_DK_OFF_FEATURES=notes,e2e: the entry of each named feature is replaced by an empty one, so its code is not in
+ * the build ("e2e" is the test runner). Files that another feature imports itself stay.
+ */
+function leaveOut(names = process.env.VITE_DK_OFF_FEATURES ?? ''): Plugin {
+  const entries = new Map(names.split(',').map((x) => x.trim()).filter(Boolean).map((id) =>
+    [resolve(root, id === 'e2e' ? 'src/e2e/runner.ts' : `src/features/${id}/index.tsx`), id] as const))
+  return {
+    name: 'dk-leave-out',
+    enforce: 'pre',
+    buildStart() {
+      for (const [file, id] of entries) if (!existsSync(file)) this.error(`VITE_DK_OFF_FEATURES names "${id}", which does not exist`)
+    },
+    load(file) {
+      const id = entries.get(file.split('?')[0])
+      return id === undefined ? null : `export default ${JSON.stringify({ id })}`
+    },
+  }
+}
+
 /** Dev only: the webview reports console errors and boot progress to this terminal. */
 function devLog(): Plugin {
   return {
@@ -47,7 +67,7 @@ function devLog(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [copyMashlib(), tailwindcss(), preact(), devLog()],
+  plugins: [leaveOut(), copyMashlib(), tailwindcss(), preact(), devLog()],
   clearScreen: false,
   server: { port: 47390, strictPort: true, host: 'localhost', fs: { allow: [root, resolve(root, '../zeroth-pod'), resolve(root, '../annotate-widget/dist')] } },
   build: { target: 'safari16', sourcemap: false, chunkSizeWarningLimit: 2000 },
