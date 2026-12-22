@@ -119,6 +119,7 @@ for s in "${SCEN[@]}"; do
       -e "s|{{POD}}|http://127.0.0.1:$POD_PORT/me/|g" -e "s|{{APP}}|$APP_ORIGIN|g" \
       -e "s|{{ARCHIVE}}|http://127.0.0.1:${DK_E2E_ARCHIVE_PORT:-9}|g" \
       -e "s|{{PODENC}}|http%3A%2F%2F127.0.0.1%3A$POD_PORT%2Fme%2F|g" -e "s|{{WEB}}|http://localhost:${DK_E2E_WEB_PORT:-9}|g" -e "s|{{WEBENC}}|http%3A%2F%2Flocalhost%3A${DK_E2E_WEB_PORT:-9}|g" "$src" > "$RUN/$s.json"
+  [ "$(uname)" = Linux ] && python3 "$ROOT/scripts/linux/scenario.py" "$RUN/$s.json"
   python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$RUN/$s.json" || { echo "   FAIL: scenario $s is not valid JSON after substitution"; FAILED=$((FAILED+1)); TOTAL=$((TOTAL+1)); continue; }
   res="$OUT/$s.result.json"; rm -f "$res"
   # E2E_RESIGN_BEFORE=<scenario>: re-sign this run's copy (ad hoc, new identifier) before that
@@ -166,6 +167,12 @@ print(f"   => {'PASS' if r.get('ok') else 'FAIL'}" + (f" ({r.get('passed')}/{r.g
 sys.exit(0 if r.get("ok") else 1)
 PY
 done
+# On Linux nothing would encrypt a login key in the web view's storage, so none may get there.
+if [ "$(uname)" = Linux ]; then
+  TOTAL=$((TOTAL+1)); dbs=$(find "$DK_DATA_DIR/webview" -type f | wc -l)
+  bad=$(find "$DK_DATA_DIR/webview" -type f -ipath '*indexeddb*' -exec grep -laiE 'soidc|refresh_?token|dpop' {} + | wc -l)
+  if [ "$dbs" -gt 0 ] && [ "$bad" -eq 0 ]; then echo "== no stored page login on disk: ok ($dbs files of web storage)"; else echo "== FAIL: page login on disk ($bad of $dbs files)"; FAILED=$((FAILED+1)); fi
+fi
 # No log may hold a test password or a token (prints only where, never what).
 python3 - "$DK_DATA_DIR/logs" "$RUN/idp/test-account.json" <<'PY' || { FAILED=$((FAILED+1)); TOTAL=$((TOTAL+1)); }
 import json, pathlib, re, sys

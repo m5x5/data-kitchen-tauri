@@ -110,6 +110,9 @@ fn key_path() -> Option<PathBuf> {
 }
 #[cfg(not(feature = "e2e"))]
 fn key_path() -> Option<PathBuf> {
+    if !cfg!(target_os = "macos") {
+        return None;
+    }
     std::env::var_os("HOME").map(|h| Path::new(&h).join("Library/Application Support/dev.mpeters.pod-archive/link-key"))
 }
 
@@ -121,9 +124,10 @@ const PORT: u16 = 47800;
 fn port() -> Option<u16> {
     std::env::var("DK_E2E_ARCHIVE_PORT").ok()?.parse().ok().filter(|p| *p != 0 && *p != PORT)
 }
+/// Pod Archive is a Mac app: on other systems nobody may answer for it.
 #[cfg(not(feature = "e2e"))]
 fn port() -> Option<u16> {
-    Some(PORT)
+    cfg!(target_os = "macos").then_some(PORT)
 }
 
 fn key() -> Result<Option<hmac::Key>, String> {
@@ -268,7 +272,12 @@ mod tests {
     }
 
     /// A normal build must use the one real place, whatever the environment says.
-    #[cfg(not(feature = "e2e"))]
+    #[cfg(all(not(feature = "e2e"), not(target_os = "macos")))]
+    #[test]
+    fn there_is_no_pod_archive_here() {
+        assert_eq!((key_path(), port()), (None, None));
+    }
+    #[cfg(all(not(feature = "e2e"), target_os = "macos"))]
     #[test]
     fn a_normal_build_ignores_the_test_setting() {
         let (_d, path) = made(HEX, 0o600);

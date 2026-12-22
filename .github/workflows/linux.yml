@@ -1,0 +1,168 @@
+name: linux
+# Builds and tests the Linux files (.deb, AppImage) and checks that the Mac build still compiles.
+on:
+  push:
+    branches: [linux]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  # The pod server, built outside (backend/SIDECAR.md). An asset of the draft release "build-inputs".
+  SIDECAR: sparq-lws-core-x86_64-unknown-linux-gnu
+  SIDECAR_SHA256: "93a078604887fd3f0f6e22929924b9f9ebdf5680c3c386f3a9d1e0bd49e336d7"
+  ZEROTH_POD: 5f1b94c
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  sidecar:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write # only such a token sees a draft release; this job runs no code of the project
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download build-inputs -R "$GITHUB_REPOSITORY" -p "$SIDECAR" -p 'sparq-LICENSE-*'
+          echo "$SIDECAR_SHA256  $SIDECAR" | sha256sum -c -
+      - uses: actions/upload-artifact@v4
+        with: { name: sidecar, path: ., retention-days: 7 }
+
+  build:
+    needs: sidecar
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: app }
+      - uses: actions/download-artifact@v4
+        with: { name: sidecar, path: sidecar }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            app/src-tauri/target
+          key: linux-22-${{ hashFiles('app/src-tauri/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: linux-22-${{ hashFiles('app/src-tauri/Cargo.lock') }}-
+      - run: app/scripts/linux/deps.sh
+      - name: Neighbours and packages
+        run: |
+          npm install -g pnpm@10
+          git clone -q https://github.com/m5x5/zeroth-pod.git && git -C zeroth-pod checkout -q "$ZEROTH_POD"
+          cp -R app/scripts/linux/annotate-widget-stub annotate-widget
+          (cd zeroth-pod && pnpm install --frozen-lockfile)
+          (cd app && pnpm install --frozen-lockfile)
+          mkdir -p app/src-tauri/binaries
+          install -m 755 "sidecar/$SIDECAR" app/src-tauri/binaries/
+          rustup toolchain install stable --profile minimal && rustup default stable && rustc -V
+      - name: Compile
+        working-directory: app
+        env: { DK_PLATFORM: linux, VITE_DK_OFF_FEATURES: notes }
+        run: |
+          pnpm build
+          cd src-tauri && cargo build --locked --features e2e 2>&1 | tail -150
+          exit "${PIPESTATUS[0]}"
+      - name: Unit tests, interface
+        if: ${{ !cancelled() }}
+        working-directory: app
+        # notes.test.ts tests the notes tool itself, which is not public and not in this build.
+        run: pnpm exec vitest run --exclude tests/notes.test.ts
+      - name: Unit tests, app
+        if: ${{ !cancelled() }}
+        working-directory: app/src-tauri
+        run: |
+          DK_TEST_KEYRING=1 ../scripts/linux/desktop.sh cargo test --locked --features e2e
+          KEYRING=none DK_TEST_NO_KEYRING=1 ../scripts/linux/desktop.sh cargo test --locked --features e2e --lib no_keyring
+          cargo test --locked --lib
+      - name: Release files
+        if: ${{ !cancelled() }}
+        working-directory: app
+        env: { VITE_DK_OFF_FEATURES: notes }
+        run: |
+          pnpm tauri build --verbose 2>&1 | tail -80
+          scripts/check-release.sh src-tauri/target/release/data-kitchen
+          mkdir -p ../release && cp src-tauri/target/release/bundle/deb/*.deb src-tauri/target/release/bundle/appimage/*.AppImage ../release/
+          cd ../release && for f in *; do mv "$f" "$(echo "$f" | tr ' ' '-')"; done; sha256sum * | tee SHA256SUMS; ls -l
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: release-files, path: release, retention-days: 14 }
+      - name: End-to-end, web tab isolation
+        if: ${{ !cancelled() }}
+        working-directory: app
+        run: OUT=$GITHUB_WORKSPACE/out/web scripts/linux/desktop.sh scripts/e2e-web.sh src-tauri/target/debug/data-kitchen child
+      - name: End-to-end, app
+        if: ${{ !cancelled() }}
+        working-directory: app
+        run: OUT=$GITHUB_WORKSPACE/out/app scripts/linux/desktop.sh scripts/e2e.sh src-tauri/target/debug/data-kitchen 01-browse-login-write 02-restart-persistence 20-files 21-pods 22-basics 23-basics-restart 24-log 25-group-moves zz-orphan
+      - name: End-to-end, accounts
+        if: ${{ !cancelled() }}
+        working-directory: app
+        run: OUT=$GITHUB_WORKSPACE/out/accounts scripts/linux/desktop.sh scripts/e2e-accounts.sh src-tauri/target/debug/data-kitchen
+      - name: End-to-end, tools
+        if: ${{ !cancelled() }}
+        working-directory: app
+        run: OUT=$GITHUB_WORKSPACE/out/tools scripts/linux/desktop.sh scripts/e2e-tools.sh src-tauri/target/debug/data-kitchen
+      - name: Collect results
+        if: always()
+        run: find out -type d -name run -prune -exec rm -rf {} + 2>/dev/null; ls -R out | head -80
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: results, path: out, retention-days: 14 }
+
+  start:
+    needs: build
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+        file: [deb, AppImage]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: release-files, path: files }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb x11-utils xdotool imagemagick openbox dbus-x11 gnome-keyring libsecret-tools fonts-dejavu-core curl desktop-file-utils
+          sudo apt-get install -y -qq libfuse2 || sudo apt-get install -y -qq libfuse2t64
+      - if: matrix.file == 'deb'
+        run: |
+          sudo apt-get install -y ./files/*.deb
+          dpkg -L data-kitchen; desktop-file-validate /usr/share/applications/*ata*itchen*.desktop
+          scripts/linux/desktop.sh scripts/linux/smoke.sh /usr/bin/data-kitchen out
+      - if: matrix.file == 'AppImage'
+        run: |
+          chmod +x files/*.AppImage
+          scripts/linux/desktop.sh scripts/linux/smoke.sh "$(ls "$PWD"/files/*.AppImage)" out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "start-${{ matrix.os }}-${{ matrix.file }}", path: out, retention-days: 14 }
+
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: app }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: |
+          npm install -g pnpm@10
+          git clone -q https://github.com/m5x5/zeroth-pod.git && git -C zeroth-pod checkout -q "$ZEROTH_POD"
+          cp -R app/scripts/linux/annotate-widget-stub annotate-widget
+          (cd zeroth-pod && pnpm install --frozen-lockfile)
+          cd app && pnpm install --frozen-lockfile && pnpm build
+          # The Mac's pod server is not here: an empty file lets the app compile; tests that start it are not run.
+          mkdir -p src-tauri/binaries && install -m 755 /dev/null src-tauri/binaries/sparq-lws-core-aarch64-apple-darwin
+          rustup toolchain install stable --profile minimal && rustup default stable
+          cd src-tauri && cargo check --locked && cargo check --locked --tests --features e2e,web-child && cargo test --locked --lib && cargo test --locked --lib --features e2e
+      - working-directory: app
+        run: pnpm exec vitest run --exclude tests/notes.test.ts

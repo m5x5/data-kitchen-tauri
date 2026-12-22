@@ -8,5 +8,6 @@ fn main() {
         let pod: u32 = args[3].parse().unwrap_or(0);
         data_kitchen_lib::pod::run_watchdog(app, pod);
     }
+    data_kitchen_lib::platform::prepare();
     data_kitchen_lib::run()
 }

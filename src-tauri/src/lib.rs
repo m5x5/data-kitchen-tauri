@@ -1,6 +1,7 @@
 //! Data Kitchen: Tauri shell around the SolidOS databrowser.
 #[macro_use] // first: its eprintln! replaces the standard one below
 pub mod applog;
+pub mod platform;
 pub mod pod;
 pub mod proxy;
 pub mod seed;
@@ -204,8 +205,7 @@ pub fn open_external_url(url: &str) -> Result<(), String> {
     if !matches!(u.scheme(), "http" | "https" | "mailto") {
         return Err(format!("not opening {} links", u.scheme()));
     }
-    std::process::Command::new("/usr/bin/open").arg(u.as_str()).spawn().map_err(|e| e.to_string())?;
-    Ok(())
+    platform::start(platform::open_command(u.as_str()))
 }
 
 /// Shows the embedded pod's data folder in Finder. Takes no path argument on purpose: general
@@ -269,8 +269,7 @@ fn sidecar_path() -> PathBuf {
 
 fn fatal(msg: &str) -> ! {
     eprintln!("Data Kitchen: {msg}");
-    let script = format!("display alert \"Data Kitchen cannot start\" message {:?} as critical", msg);
-    let _ = std::process::Command::new("/usr/bin/osascript").arg("-e").arg(script).status();
+    platform::alert(msg);
     std::process::exit(1)
 }
 
@@ -284,8 +283,16 @@ pub fn run() {
         None if dev => DEV_URL.to_string(),
         None => format!("http://localhost:{app_port}"),
     };
-    if !dev && frontend.is_none() && !pod::port_is_free(app_port) {
-        fatal(&format!("Port {app_port} on localhost is in use. Data Kitchen serves its window from http://localhost:{app_port} (logins are bound to that address). Quit the program using it, or start Data Kitchen with DK_PORT=<other port>."));
+    let serves = !dev && frontend.is_none();
+    let check_port = move || {
+        if serves && !pod::port_is_free(app_port) {
+            fatal(&format!("Port {app_port} on localhost is in use. Data Kitchen serves its window from http://localhost:{app_port} (logins are bound to that address). Quit the program using it, or start Data Kitchen with DK_PORT=<other port>."));
+        }
+    };
+    // macOS itself starts an app only once. Elsewhere a second start gets as far as the single-instance
+    // plugin, which shows the window that is open; only after that is a used port an error.
+    if cfg!(target_os = "macos") {
+        check_port();
     }
 
     let mut builder = tauri::Builder::default();
@@ -297,7 +304,17 @@ pub fn run() {
             }
         }));
     }
-    if !dev && frontend.is_none() {
+    if !cfg!(target_os = "macos") {
+        builder = builder.plugin(
+            tauri::plugin::Builder::<tauri::Wry>::new("port-check")
+                .setup(move |_, _| {
+                    check_port();
+                    Ok(())
+                })
+                .build(),
+        );
+    }
+    if serves {
         builder = builder.plugin(tauri_plugin_localhost::Builder::new(app_port).build());
     }
     builder = builder.plugin(
@@ -500,8 +517,6 @@ pub fn run() {
                 .title("Data Kitchen")
                 .inner_size(1280.0, 840.0)
                 .min_inner_size(720.0, 480.0)
-                .title_bar_style(tauri::TitleBarStyle::Overlay)
-                .hidden_title(true)
                 .visible(false)
                 // Tauri's own handler takes every drop before the page sees it. Nothing here listens to
                 // its events; tab reordering, mashlib and src/features/archive use HTML drag and drop.
@@ -534,7 +549,20 @@ pub fn run() {
                     let _ = open_external_url(s);
                     false
                 });
+            #[cfg(target_os = "macos")]
+            {
+                wb = wb.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
+            }
+            #[cfg(target_os = "linux")]
+            {
+                wb = wb.initialization_script(platform::session_in_memory(&app_origin));
+                // A run with a data folder of its own (tests, a second profile) has its own web storage too.
+                if env_path("DK_DATA_DIR").is_some() {
+                    wb = wb.data_directory(data_root.join("webview"));
+                }
+            }
             if let Some(e) = &e2e_cfg {
+                #[cfg(target_os = "macos")]
                 if let Some(id) = e.data_store_id() {
                     wb = wb.data_store_identifier(id);
                 }

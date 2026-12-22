@@ -1,6 +1,6 @@
 //! Web tabs as Tauri child webviews (`Window::add_child`, Tauri's `unstable` feature). See ../web.rs.
 //!
-//! For Windows and Linux, where nobody has run this yet. On macOS it can be tried with the cargo
+//! For Linux (tested in CI) and Windows (never run). On macOS it can be tried with the cargo
 //! feature `web-child` and DK_WEB_BACKEND=child.
 //!
 //! Tauri puts its IPC script and handler into every webview it makes. Three things keep pages from
@@ -265,7 +265,7 @@ mod guard {
     }
 }
 
-/// WebKitGTK knows the same content rules. Written from its documentation, never run.
+/// WebKitGTK knows the same content rules.
 #[cfg(all(unix, not(target_os = "macos")))]
 mod guard {
     use super::*;
@@ -370,6 +370,12 @@ mod guard {
     pub fn can_step(_view: &Webview, arrived: u32) -> (bool, bool) {
         (arrived > 1, arrived > 1)
     }
+}
+
+/// The page runs as `url`, with the same content rules as a loaded one.
+#[cfg(all(feature = "e2e", target_os = "linux"))]
+pub fn simulate(_app: &AppHandle, id: &str, url: String, html: String) -> Result<(), String> {
+    platform(&tab(id)?.view, move |w| webkit2gtk::WebViewExt::load_alternate_html(&w.inner(), &html, &url, Some(&url)))
 }
 
 #[cfg(all(feature = "e2e", target_os = "macos"))]

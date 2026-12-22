@@ -21,9 +21,16 @@ grep -q 'RUN_NAME="dk-e2e-' "$ROOT/scripts/e2e.sh" || { echo "e2e.sh does not re
 bash -c "$(cat "$ROOT/scripts/e2e.sh")" "$ROOT/scripts/e2e.sh" "$APP" ${SCENARIOS:-40-accounts 41-accounts-restart 42-accounts-session}
 FAILED=$?
 left=0
-while security find-generic-password -s "$SERVICE" >/dev/null 2>&1; do
+if [ "$(uname)" = Linux ]; then
+  # Control first: an entry of this name would be found.
+  printf x | secret-tool store --label=control service "$SERVICE" account control
+  secret-tool search --all service "$SERVICE" 2>&1 | grep -q 'account = control' || { echo "cannot read the keyring"; left=1; }
+  secret-tool clear service "$SERVICE" account control
+  secret-tool search --all service "$SERVICE" 2>&1 | grep -q 'account = ' && left=1
+  secret-tool clear service "$SERVICE" 2>/dev/null
+else while security find-generic-password -s "$SERVICE" >/dev/null 2>&1; do
   left=$((left+1)); security delete-generic-password -s "$SERVICE" >/dev/null 2>&1 || break
-done
+done; fi
 echo "Keychain entries left over: $left"
 python3 - "$OUT/run/idp/css" <<'PY'
 import pathlib, sys

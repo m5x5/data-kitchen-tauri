@@ -103,12 +103,10 @@ pub fn free_port() -> Option<u16> {
 }
 
 /// Minimal HTTP GET on loopback (no TLS, no dependencies): returns the status code.
-/// `open -R <dir>`: reveal the pod's own data folder in Finder (selects it; never launches
-/// anything). The path comes from the manager, never from the frontend.
+/// Reveal the pod's own data folder in Finder or the file manager (never launches anything). The path
+/// comes from the manager, never from the frontend.
 pub fn reveal_folder_command(dir: &std::path::Path) -> std::process::Command {
-    let mut c = std::process::Command::new("/usr/bin/open");
-    c.arg("-R").arg(dir);
-    c
+    crate::platform::reveal_command(dir)
 }
 
 pub fn http_status(port: u16, path: &str, timeout: Duration) -> Option<u16> {
@@ -126,7 +124,8 @@ pub fn pid_alive(pid: u32) -> bool {
     unsafe { libc::kill(pid as i32, 0) == 0 }
 }
 
-/// Executable path of a pid (macOS proc_pidpath), to make sure we only ever kill our own sparq.
+/// Executable path of a pid (macOS proc_pidpath, Linux /proc), to make sure we only ever kill our own sparq.
+#[cfg(target_os = "macos")]
 pub fn pid_path(pid: u32) -> Option<PathBuf> {
     let mut buf = vec![0u8; 4096];
     let n = unsafe { libc::proc_pidpath(pid as i32, buf.as_mut_ptr() as *mut libc::c_void, buf.len() as u32) };
@@ -137,13 +136,20 @@ pub fn pid_path(pid: u32) -> Option<PathBuf> {
     Some(PathBuf::from(String::from_utf8_lossy(&buf).to_string()))
 }
 
+#[cfg(target_os = "linux")]
+pub fn pid_path(pid: u32) -> Option<PathBuf> {
+    let p = fs::read_link(format!("/proc/{pid}/exe")).ok()?;
+    // Linux adds this when the file was replaced or its AppImage is gone.
+    Some(p.to_str().and_then(|s| s.strip_suffix(" (deleted)")).map(PathBuf::from).unwrap_or(p))
+}
+
 impl PodManager {
     /// Reveal this pod's data folder in Finder.
     pub fn reveal_data_dir(&self) -> Result<(), String> {
         let dir = &self.paths.data_dir;
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         let st = reveal_folder_command(dir).status().map_err(|e| e.to_string())?;
-        if st.success() { Ok(()) } else { Err(format!("open -R failed: {st}")) }
+        if st.success() { Ok(()) } else { Err(format!("the folder could not be shown: {st}")) }
     }
 
     pub fn data_dir(&self) -> &std::path::Path {
@@ -566,8 +572,30 @@ pub fn terminate(pid: u32, grace: Duration) {
     }
 }
 
+/// Watchdog mode on Linux: the same with pidfd, or a look every half second on kernels without it.
+#[cfg(target_os = "linux")]
+pub fn run_watchdog(app_pid: u32, pod_pid: u32) -> ! {
+    unsafe {
+        let open = |pid: u32| libc::syscall(libc::SYS_pidfd_open, pid as libc::pid_t, 0) as i32;
+        let mut fds = [app_pid, pod_pid].map(|p| libc::pollfd { fd: open(p), events: libc::POLLIN, revents: 0 });
+        // Checked after opening: a pid that is gone has no pidfd and is not alive.
+        while pid_alive(app_pid) && pid_alive(pod_pid) {
+            let wait = if fds.iter().all(|f| f.fd >= 0) { -1 } else { 500 };
+            if libc::poll(fds.as_mut_ptr(), 2, wait) > 0 {
+                break;
+            }
+        }
+        let pod_ended = fds[1].revents != 0 || !pid_alive(pod_pid);
+        if !pod_ended {
+            terminate(pod_pid, STOP_GRACE);
+        }
+        libc::_exit(0)
+    }
+}
+
 /// Watchdog mode: wait (kqueue, no polling) until either the app or the pod exits; if the app
 /// died first, stop the pod. Runs as `<app exe> --dk-pod-watchdog <app pid> <pod pid>`.
+#[cfg(target_os = "macos")]
 pub fn run_watchdog(app_pid: u32, pod_pid: u32) -> ! {
     unsafe {
         let kq = libc::kqueue();

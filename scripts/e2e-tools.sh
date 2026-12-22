@@ -12,6 +12,11 @@ export DK_E2E_WEB_PORT=$(python3 -c 'import socket;s=socket.socket();s.bind(("12
 export DK_E2E_STAND_IN="$ROOT/e2e/tools/stand-in.mjs"
 
 # An "editor" that adds a line to each file it is asked to open, as a real app gets it from macOS.
+if [ "$(uname)" = Linux ]; then
+export DK_E2E_PICK_APP="$OUT/run/DkTestEditor.desktop"
+printf '#!/bin/bash\nfor p in "$@"; do n=$(grep -c edited "$p"); echo "edited $((n+1))" >> "$p"; done\n' > "$OUT/run/editor.sh"; chmod +x "$OUT/run/editor.sh"
+printf '[Desktop Entry]\nType=Application\nName=DkTestEditor\nExec=%s %%F\n' "$OUT/run/editor.sh" > "$DK_E2E_PICK_APP"
+else
 export DK_E2E_PICK_APP="$OUT/run/DkTestEditor.app"
 osacompile -o "$DK_E2E_PICK_APP" -e 'on open fs
   repeat with f in fs
@@ -19,6 +24,7 @@ osacompile -o "$DK_E2E_PICK_APP" -e 'on open fs
     do shell script "n=$(grep -c edited " & p & "); echo edited $((n+1)) >> " & p
   end repeat
 end open' && plutil -insert LSUIElement -bool true "$DK_E2E_PICK_APP/Contents/Info.plist" && codesign --force --sign - "$DK_E2E_PICK_APP" 2>/dev/null
+fi
 
 # dk-curl while the app runs.
 (

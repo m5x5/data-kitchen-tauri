@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 const OWNER: &str = "https://id.example/profile/card#me";
 
 fn bin() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("binaries/sparq-lws-core-aarch64-apple-darwin")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(if cfg!(target_os = "macos") { "binaries/sparq-lws-core-aarch64-apple-darwin" } else { "binaries/sparq-lws-core-x86_64-unknown-linux-gnu" })
 }
 
 fn manager(dir: &std::path::Path, port: u16, watchdog: Option<PathBuf>) -> PodManager {
@@ -200,8 +200,11 @@ fn listen_reuse(port: u16) -> TcpListener {
         let one: libc::c_int = 1;
         libc::setsockopt(fd, libc::SOL_SOCKET, libc::SO_REUSEADDR, &one as *const _ as *const libc::c_void, std::mem::size_of::<libc::c_int>() as u32);
         let mut addr: libc::sockaddr_in = std::mem::zeroed();
-        addr.sin_len = std::mem::size_of::<libc::sockaddr_in>() as u8;
-        addr.sin_family = libc::AF_INET as u8;
+        #[cfg(target_os = "macos")]
+        {
+            addr.sin_len = std::mem::size_of::<libc::sockaddr_in>() as u8;
+        }
+        addr.sin_family = libc::AF_INET as libc::sa_family_t;
         addr.sin_port = port.to_be();
         addr.sin_addr.s_addr = u32::from_ne_bytes([127, 0, 0, 1]);
         assert_eq!(libc::bind(fd, &addr as *const _ as *const libc::sockaddr, std::mem::size_of::<libc::sockaddr_in>() as u32), 0, "bind {port}");
@@ -220,9 +223,15 @@ fn reveal_folder_uses_open_dash_r_on_the_pod_dir_only() {
     let d = tempfile::tempdir().unwrap();
     let m = manager(d.path(), free_port().unwrap(), None);
     let c = data_kitchen_lib::pod::reveal_folder_command(m.data_dir());
-    assert_eq!(c.get_program(), "/usr/bin/open");
     let args: Vec<_> = c.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
-    assert_eq!(args, vec!["-R".to_string(), d.path().join("pod").display().to_string()]);
+    if cfg!(target_os = "macos") {
+        assert_eq!(c.get_program(), "/usr/bin/open");
+        assert_eq!(args, vec!["-R".to_string(), d.path().join("pod").display().to_string()]);
+    } else {
+        // The folder itself when it exists, else the one it will be in.
+        assert_eq!(c.get_program(), "xdg-open");
+        assert_eq!(args, vec![d.path().display().to_string()]);
+    }
 }
 
 #[test]

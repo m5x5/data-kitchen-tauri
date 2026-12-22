@@ -455,12 +455,12 @@ pub fn e2e_fill_account(window: crate::MainWindow, ctx: tauri::State<'_, crate::
 #[tauri::command]
 pub async fn e2e_web_simulate(app: AppHandle, ctx: tauri::State<'_, crate::AppCtx>, id: String, url: String, html: String) -> Result<(), String> {
     let _ = e2e(&ctx)?;
-    #[cfg(all(feature = "e2e", target_os = "macos"))]
+    #[cfg(all(feature = "e2e", any(target_os = "macos", target_os = "linux")))]
     return tauri::async_runtime::spawn_blocking(move || crate::web::simulate(&app, &id, &url, &html)).await.map_err(|e| e.to_string())?;
-    #[cfg(not(all(feature = "e2e", target_os = "macos")))]
+    #[cfg(not(all(feature = "e2e", any(target_os = "macos", target_os = "linux"))))]
     {
         let _ = (app, id, url, html);
-        Err("only in E2E builds on macOS".into())
+        Err("only in E2E builds".into())
     }
 }
 
@@ -477,6 +477,15 @@ pub fn e2e_screenshot(window: crate::MainWindow, ctx: tauri::State<'_, crate::Ap
     }
     std::fs::create_dir_all(&e.shots_dir).map_err(|e| e.to_string())?;
     let path = e.shots_dir.join(format!("{name}.png"));
+    #[cfg(target_os = "linux")]
+    {
+        // The whole (virtual) screen, as it is shown: ImageMagick.
+        let _ = &window;
+        let st = std::process::Command::new("import").args(["-window", "root"]).arg(&path).status().map_err(|e| e.to_string())?;
+        return if st.success() { Ok(Shot { path: path.display().to_string() }) } else { Err(format!("import failed ({st})")) };
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
     let num = window_number(&window)?;
     let st = std::process::Command::new("/usr/sbin/screencapture")
         .arg(format!("-l{num}"))
@@ -489,6 +498,7 @@ pub fn e2e_screenshot(window: crate::MainWindow, ctx: tauri::State<'_, crate::Ap
         return Err(format!("screencapture failed ({st})"));
     }
     Ok(Shot { path: path.display().to_string() })
+    }
 }
 
 #[cfg(target_os = "macos")]

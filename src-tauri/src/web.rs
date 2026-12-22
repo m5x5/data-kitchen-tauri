@@ -300,6 +300,10 @@ pub fn close_all(app: &AppHandle) {
 }
 
 /// E2E: show `html` in an open web tab as if it had come from `url` (an https page without a server).
+#[cfg(all(feature = "e2e", target_os = "linux"))]
+pub fn simulate(app: &AppHandle, id: &str, url: &str, html: &str) -> Result<(), String> {
+    child::simulate(app, id, url.into(), html.into())
+}
 #[cfg(all(feature = "e2e", target_os = "macos"))]
 pub fn simulate(app: &AppHandle, id: &str, url: &str, html: &str) -> Result<(), String> {
     let (id, url, html) = (id.to_string(), url.to_string(), html.to_string());

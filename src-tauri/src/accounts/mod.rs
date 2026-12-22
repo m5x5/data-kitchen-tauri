@@ -2,7 +2,7 @@
 //!
 //! - `css.rs`   creates and revokes a client credential at a Community Solid Server, using the
 //!              account password once. The password is not kept, logged or handed back.
-//! - `vault.rs` keeps the credential in the macOS Keychain.
+//! - `vault.rs` keeps the credential in the macOS Keychain, on Linux in the Secret Service.
 //! - `dpop.rs`  signs DPoP proofs. Access tokens and keys exist only in this process's memory.
 //! - here       the manager: silent login, token renewal, and `fetch`, which sends a login only
 //!              to the account's own pods and never across a redirect that leaves them.
@@ -14,6 +14,7 @@ pub mod vault;
 #[cfg(test)]
 mod tests;
 
+use crate::platform::words;
 use crate::proxy::ProxyResponse;
 use base64::Engine;
 use css::{AccountSession, Issuer};
@@ -359,7 +360,7 @@ impl Manager {
                     Entry::Open(r) => Login::new(r, Status::Connecting, None, false)?,
                     Entry::Locked { web_id, issuer } => {
                         let r = Record { client_id: String::new(), secret: String::new(), web_id, issuer, token_endpoint: String::new(), resource: String::new(), email: String::new(), pods: vec![], added_pods: vec![], created_at: 0 };
-                        Login::new(r, Status::Locked, Some("macOS did not allow access to the Keychain entry. Restart the app and choose “Always Allow”.".into()), true)?
+                        Login::new(r, Status::Locked, Some(format!("{}. {}", words::LOCKED, words::LOCKED_HINT)), true)?
                     }
                 });
             }
@@ -447,7 +448,7 @@ impl Manager {
         let mut pods: Vec<String> = pods.iter().filter_map(|p| pod_prefix(p).ok()).map(String::from).collect();
         pods.sort();
         pods.dedup();
-        let made = session.create_credential(&self.http, "Data Kitchen (Mac)", &web_id).await?;
+        let made = session.create_credential(&self.http, words::LOGIN_NAME, &web_id).await?;
         let record = Record {
             client_id: made.client_id,
             secret: made.secret,
@@ -474,7 +475,7 @@ impl Manager {
             Err(e) => {
                 return Err(match session.revoke(&self.http, made.resource.as_str()).await {
                     Ok(()) => e,
-                    Err(r) => format!("{e} The app login “Data Kitchen (Mac)” could not be removed from the provider either ({r}); delete it on the provider's account page."),
+                    Err(r) => format!("{e} The app login “{}” could not be removed from the provider either ({r}); delete it on the provider's account page.", words::LOGIN_NAME),
                 });
             }
         };
@@ -542,9 +543,9 @@ impl Manager {
         let mut message = None;
         let mut revoked = false;
         if local_only {
-            message = Some(format!("Removed from this Mac only. The app login “Data Kitchen (Mac)” still works at {} until you delete it on the account page there.", r.issuer));
+            message = Some(format!("Removed from {} only. The app login “{}” still works at {} until you delete it on the account page there.", words::THIS, words::LOGIN_NAME, r.issuer));
         } else if l.locked {
-            return failed("macOS did not allow access to the Keychain entry, so the login cannot be revoked from here.".into());
+            return failed(format!("{}, so the login cannot be revoked from here.", words::LOCKED));
         } else {
             // Already revoked at the provider? Then no password is needed.
             revoked = matches!(l.request_token(&self.http).await, Err(TokenError::Rejected(_)));
@@ -573,7 +574,7 @@ impl Manager {
             }
         }
         tokio::task::block_in_place(|| self.vault.delete(&r.key())).map_err(|e| {
-            if revoked { format!("The login is revoked, but the Keychain entry could not be deleted. {e}") } else { e }
+            if revoked { format!("The login is revoked, but the {} entry could not be deleted. {e}", words::KEYRING) } else { e }
         })?;
         l.set(Status::SignedOut, None);
         *l.token.lock().await = None;
@@ -592,7 +593,7 @@ impl Manager {
     fn change_pods(&self, id: &str, f: impl FnOnce(&mut Record)) -> Result<(), String> {
         let l = self.login(id)?;
         if l.locked {
-            return Err("macOS did not allow access to the Keychain entry.".into());
+            return Err(format!("{}.", words::LOCKED));
         }
         let mut r = l.record();
         f(&mut r);
@@ -813,12 +814,9 @@ pub async fn accounts_sign_out(window: crate::MainWindow, m: Mgr<'_>, id: String
 
 /// Ask in a system dialog, which the page cannot answer or cover, before a login may go to a
 /// server the account has nothing to do with yet.
-fn confirm_pod(web_id: &str, pod: &str) -> Result<bool, String> {
-    let script = "on run argv\n\
-        display dialog (item 1 of argv) with title \"Data Kitchen\" buttons {\"Cancel\", \"Allow\"} default button \"Cancel\" cancel button \"Cancel\" with icon caution\n\
-        end run";
+fn confirm_pod(app: &tauri::AppHandle, web_id: &str, pod: &str) -> Result<bool, String> {
     let text = format!("Send the login of {web_id} to this pod?\n\n{pod}\n\nIts server will see who you are. Allow this only for a pod you know.");
-    std::process::Command::new("/usr/bin/osascript").arg("-e").arg(script).arg(text).output().map(|o| o.status.success()).map_err(|e| e.to_string())
+    crate::platform::ask_allow(app, &text)
 }
 
 #[tauri::command]
@@ -827,9 +825,10 @@ pub async fn accounts_add_pod(window: crate::MainWindow, m: Mgr<'_>, ctx: tauri:
     if m.needs_confirmation(&id, &url)? {
         let pod: String = pod_prefix(&url)?.into();
         let web_id = m.login(&id)?.view().web_id;
+        let app = window.app_handle().clone();
         let ok = match &ctx.e2e {
             Some(e) => e.scenario["confirmPods"].as_bool().unwrap_or(false),
-            None => tauri::async_runtime::spawn_blocking(move || confirm_pod(&web_id, &pod)).await.map_err(|e| e.to_string())??,
+            None => tauri::async_runtime::spawn_blocking(move || confirm_pod(&app, &web_id, &pod)).await.map_err(|e| e.to_string())??,
         };
         if !ok {
             return Err("Not allowed: the login will not be sent to this pod.".into());
@@ -868,7 +867,7 @@ pub async fn accounts_fetch(window: crate::MainWindow, m: Mgr<'_>, ctx: tauri::S
 pub fn install(app: &tauri::App, e2e: Option<&crate::e2e::E2e>) -> Result<(), String> {
     let ca = e2e.and_then(|e| e.idp.as_ref()).map(|i| i.ca_file.clone());
     let service = vault::service_name(std::env::var_os("DK_DATA_DIR").as_deref());
-    let m = Manager::new(Box::new(vault::Keychain { service }), http_client(ca.as_deref())?, false);
+    let m = Manager::new(vault::system(service), http_client(ca.as_deref())?, false);
     app.manage(Arc::new(m));
     Ok(())
 }

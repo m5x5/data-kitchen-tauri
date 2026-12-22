@@ -404,7 +404,7 @@ test!(forget_says_when_revoking_fails, async {
     assert!(f.message.unwrap().contains("500"));
     let f = w.m.forget(&a.id, None, true).await.unwrap();
     assert_eq!((f.status, f.revoked), ("forgotten", false));
-    assert!(f.message.unwrap().contains("this Mac only"));
+    assert!(f.message.unwrap().contains(&format!("{} only", crate::platform::words::THIS)));
     assert!(w.vault.0.lock().unwrap().is_empty());
 });
 
@@ -441,11 +441,15 @@ fn own_data_dir_gets_its_own_keychain_service() {
     assert!(t.starts_with(vault::SERVICE) && t != vault::SERVICE);
 }
 
-/// The real macOS Keychain, under a service name of its own that is emptied again.
-#[cfg(target_os = "macos")]
+/// The real store of this system, under a service name of its own that is emptied again. On Linux only
+/// where a Secret Service runs and DK_TEST_KEYRING says so (CI).
 #[test]
 fn keychain_roundtrip() {
-    let k = vault::Keychain { service: format!("{}.unittest-{}", vault::SERVICE, std::process::id()) };
+    if cfg!(target_os = "linux") && std::env::var_os("DK_TEST_KEYRING").is_none() {
+        eprintln!("skipped: no DK_TEST_KEYRING");
+        return;
+    }
+    let k = vault::system(format!("{}.unittest-{}", vault::SERVICE, std::process::id()));
     let r = Record { client_id: "id".into(), secret: "s".into(), web_id: "https://a.example/#me".into(), issuer: "https://a.example/".into(), token_endpoint: String::new(), resource: String::new(), email: String::new(), pods: vec![], added_pods: vec![], created_at: 1 };
     k.put(&r).unwrap();
     k.put(&Record { secret: "s2".into(), ..r.clone() }).unwrap();
@@ -455,4 +459,19 @@ fn keychain_roundtrip() {
     assert!(matches!(&l[0], Entry::Open(x) if x.secret == "s2" && x.web_id == r.web_id));
     assert!(k.load().unwrap().is_empty());
     k.delete(&r.key()).unwrap();
+}
+
+/// Without a Secret Service a login is not remembered, and nothing is written anywhere else.
+#[cfg(target_os = "linux")]
+#[test]
+fn no_keyring_means_no_remembered_login() {
+    if std::env::var_os("DK_TEST_NO_KEYRING").is_none() {
+        eprintln!("skipped: no DK_TEST_NO_KEYRING");
+        return;
+    }
+    let k = vault::system(format!("{}.unittest-none", vault::SERVICE));
+    let r = Record { client_id: "id".into(), secret: "s".into(), web_id: "https://a.example/#me".into(), issuer: "https://a.example/".into(), token_endpoint: String::new(), resource: String::new(), email: String::new(), pods: vec![], added_pods: vec![], created_at: 1 };
+    let e = k.put(&r).unwrap_err();
+    assert!(e.contains("cannot be remembered"), "{e}");
+    assert!(k.load().is_err());
 }

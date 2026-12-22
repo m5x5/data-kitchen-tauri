@@ -299,8 +299,8 @@ pub fn log_read(ctx: tauri::State<'_, crate::AppCtx>, which: String) -> Result<T
 /// Show dk.log in Finder.
 #[tauri::command]
 pub fn log_reveal(ctx: tauri::State<'_, crate::AppCtx>) -> Result<(), String> {
-    let s = std::process::Command::new("/usr/bin/open").arg("-R").arg(ctx.log_dir.join(FILE)).status().map_err(|e| e.to_string())?;
-    if s.success() { Ok(()) } else { Err("Finder could not show the file".into()) }
+    let s = crate::platform::reveal_command(&ctx.log_dir.join(FILE)).status().map_err(|e| e.to_string())?;
+    if s.success() { Ok(()) } else { Err(if cfg!(target_os = "macos") { "Finder could not show the file" } else { "The file manager could not show the folder" }.into()) }
 }
 
 #[cfg(test)]

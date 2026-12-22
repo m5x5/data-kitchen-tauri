@@ -4,6 +4,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node
 import tailwindcss from '@tailwindcss/vite'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { linuxWords } from './scripts/linux/words'
 
 const root = dirname(fileURLToPath(import.meta.url))
 
@@ -66,8 +67,22 @@ function devLog(): Plugin {
   }
 }
 
+/** `tauri build` names the system it builds for; DK_PLATFORM does the same for a frontend build alone. */
+const forLinux = (process.env.DK_PLATFORM ?? process.env.TAURI_ENV_PLATFORM) === 'linux'
+
+function linuxInterface(): Plugin {
+  return {
+    name: 'dk-linux-words',
+    enforce: 'pre',
+    transform(code, id) {
+      const file = id.split('?')[0]
+      if (file.startsWith(resolve(root, 'src')) && /\.tsx?$/.test(file)) return { code: linuxWords(code), map: null }
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [leaveOut(), copyMashlib(), tailwindcss(), preact(), devLog()],
+  plugins: [leaveOut(), ...(forLinux ? [linuxInterface()] : []), copyMashlib(), tailwindcss(), preact(), devLog()],
   clearScreen: false,
   server: { port: 47390, strictPort: true, host: 'localhost', fs: { allow: [root, resolve(root, '../zeroth-pod'), resolve(root, '../annotate-widget/dist')] } },
   build: { target: 'safari16', sourcemap: false, chunkSizeWarningLimit: 2000 },

@@ -4,7 +4,8 @@
 //!
 //! Which programs can start: only apps in editors.json, and only the system's file panel can add one
 //! (`editor_add` takes no path). Nothing from a pod, a page or an imported settings file gets on that
-//! list. They are started with /usr/bin/open and separate arguments, never through a shell.
+//! list. They are started with /usr/bin/open and separate arguments, never through a shell. On Linux an
+//! app is its .desktop file, started with `gio launch`.
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use serde::{Deserialize, Serialize};
 use sha2::Digest;
@@ -74,7 +75,34 @@ pub fn hash(data: &[u8]) -> String {
     sha2::Sha256::digest(data).iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// A Linux app: a .desktop file that exists, by absolute path.
+#[cfg(not(target_os = "macos"))]
+pub fn check_app(path: &Path) -> Result<Editor, String> {
+    let shown = path.display();
+    if !path.is_absolute() || path.extension().and_then(|e| e.to_str()) != Some("desktop") {
+        return Err(format!("{shown} is not an app (a .desktop file)"));
+    }
+    let text = fs::read_to_string(path).map_err(|e| format!("{shown} cannot be read: {e}"))?;
+    // Only the first group describes the app; the others are its extra actions.
+    let group = text.lines().map(str::trim).skip_while(|l| *l != "[Desktop Entry]").skip(1).take_while(|l| !l.starts_with('['));
+    let (mut name, mut app, mut exec) = (None, false, false);
+    for (k, v) in group.filter_map(|l| l.split_once('=')) {
+        match (k.trim(), v.trim()) {
+            ("Name", v) if !v.is_empty() => name = Some(v.to_string()),
+            ("Type", v) => app = v == "Application",
+            ("Exec", v) => exec = !v.is_empty(),
+            _ => {}
+        }
+    }
+    if !(app && exec) {
+        return Err(format!("{shown} does not start an app"));
+    }
+    let name = name.or_else(|| path.file_stem().map(|s| s.to_string_lossy().to_string())).unwrap_or_default();
+    Ok(Editor { name, path: path.to_str().ok_or("unsupported characters in the path")?.to_string() })
+}
+
 /// A Mac app bundle that exists, by absolute path.
+#[cfg(target_os = "macos")]
 pub fn check_app(path: &Path) -> Result<Editor, String> {
     let shown = path.display();
     if !path.is_absolute() || path.extension().and_then(|e| e.to_str()) != Some("app") {
@@ -119,6 +147,13 @@ pub fn safe_name(name: &str, content_type: &str) -> String {
     out
 }
 
+#[cfg(not(target_os = "macos"))]
+pub fn open_command(app: &str, file: &Path) -> std::process::Command {
+    let mut c = crate::platform::system_command("gio");
+    c.arg("launch").arg(app).arg(file);
+    c
+}
+#[cfg(target_os = "macos")]
 pub fn open_command(app: &str, file: &Path) -> std::process::Command {
     let mut c = std::process::Command::new("/usr/bin/open");
     c.arg("-a").arg(app).arg(file);
@@ -350,7 +385,8 @@ pub async fn editor_add(st: St<'_>) -> Result<Vec<Editor>, String> {
     if let Some(p) = std::env::var_os("DK_E2E_PICK_APP") {
         return st.add(Path::new(&p));
     }
-    let picked = rfd::AsyncFileDialog::new().set_title("Choose an editor").set_directory("/Applications").add_filter("Applications", &["app"]).pick_file().await;
+    let (dir, kind) = if cfg!(target_os = "macos") { ("/Applications", "app") } else { ("/usr/share/applications", "desktop") };
+    let picked = rfd::AsyncFileDialog::new().set_title("Choose an editor").set_directory(dir).add_filter("Applications", &[kind]).pick_file().await;
     match picked {
         Some(f) => st.add(f.path()),
         None => Ok(st.list()),
@@ -425,6 +461,14 @@ mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
 
+    #[cfg(not(target_os = "macos"))]
+    fn app(dir: &Path, name: &str) -> PathBuf {
+        let name = Path::new(name).file_stem().unwrap().to_str().unwrap();
+        let p = dir.join(format!("{name}.desktop"));
+        fs::write(&p, format!("# comment\n[Desktop Entry]\nType=Application\nName={name}\nExec=true %f\n[Desktop Action x]\nName=Other\n")).unwrap();
+        p
+    }
+    #[cfg(target_os = "macos")]
     fn app(dir: &Path, name: &str) -> PathBuf {
         let p = dir.join(name);
         fs::create_dir_all(p.join("Contents")).unwrap();
@@ -452,8 +496,9 @@ mod tests {
         assert!(e.create("file:///etc/passwd", "a", &a, "", None, b"x").is_err());
         // Arguments stay separate whatever the names contain: there is no shell.
         let c = open_command("/A/$(x).app", Path::new("/t/a; rm -rf b.ttl"));
-        assert_eq!(c.get_program(), "/usr/bin/open");
-        assert_eq!(c.get_args().collect::<Vec<_>>(), ["-a", "/A/$(x).app", "/t/a; rm -rf b.ttl"]);
+        let (program, how) = if cfg!(target_os = "macos") { ("/usr/bin/open", "-a") } else { ("gio", "launch") };
+        assert_eq!(c.get_program(), program);
+        assert_eq!(c.get_args().collect::<Vec<_>>(), [how, "/A/$(x).app", "/t/a; rm -rf b.ttl"]);
     }
 
     #[test]

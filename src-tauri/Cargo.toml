@@ -32,9 +32,17 @@ sha2 = "0.10"
 # Remembered logins (accounts/): DPoP signatures; same version as rustls uses.
 ring = "0.17"
 http = "1"
-# Local music (music.rs): tag reader and native folder dialog.
+# Local music (music.rs): tag reader.
 lofty = "0.22"
+
+# Native file dialogs. On Linux a newer version, the one that shares GTK's crates with Tauri.
+[target.'cfg(not(target_os = "linux"))'.dependencies]
 rfd = { version = "0.16", default-features = false }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rfd = { version = "0.18", default-features = false, features = ["gtk3"] }
+gtk = "0.19"
+secret-service = { version = "5", features = ["rt-tokio-crypto-rust"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"

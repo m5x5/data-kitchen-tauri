@@ -26,7 +26,11 @@ set -euo pipefail
 usage() { sed -n '2,/^set -euo/p' "$0" | sed -e '$d' -e 's/^# \{0,1\}//'; }
 case "${1:-}" in ''|-h|--help) usage; [ $# -gt 0 ] && exit 0 || exit 2;; esac
 
-data="${DK_DATA_DIR:-$HOME/Library/Application Support/dev.mpeters.datakitchen}"
+case "$(uname)" in
+  Darwin) data="$HOME/Library/Application Support/dev.mpeters.datakitchen";;
+  *)      data="${XDG_DATA_HOME:-$HOME/.local/share}/dev.mpeters.datakitchen";;
+esac
+data="${DK_DATA_DIR:-$data}"
 base="${DK_BASE:-$(cat "$data/pod/base-url" 2>/dev/null || true)}"
 base="${base%/}"
 if [ -z "$base" ]; then
