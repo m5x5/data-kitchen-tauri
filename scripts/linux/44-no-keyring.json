@@ -1,0 +1,67 @@
+{
+ "name": "44-no-keyring",
+ "timeoutSeconds": 120,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "setConfig",
+   "patch": {
+    "issuers": [
+     {
+      "name": "Test provider",
+      "uri": "{{IDP}}"
+     }
+    ],
+    "lastIssuer": "{{IDP}}",
+    "restoreTabs": false,
+    "home": "kitchen:start"
+   }
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:accounts"
+  },
+  {
+   "do": "click",
+   "selector": ".dk-add-account"
+  },
+  {
+   "do": "eval",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m+' | '+document.body.innerText.slice(0,1500))}; await until(()=>document.querySelector('#dk-remember-password'),'form'); await window.__TAURI_INTERNALS__.invoke('e2e_fill_account',{who:'test',email:'#dk-remember-email',password:'#dk-remember-password'}); await until(()=>document.querySelector('#dk-remember-password').value.length>8,'typed'); return 'typed'",
+   "note": "right name and password"
+  },
+  {
+   "do": "click",
+   "selector": "#dk-remember-submit"
+  },
+  {
+   "do": "eval",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m+' | '+document.body.innerText.slice(0,1500))}; return await until(()=>document.body.innerText.match(/[^\\n]*logins cannot be remembered[^\\n]*/)?.[0],'the plain sentence')",
+   "note": "without a keyring the app says that it cannot remember the login"
+  },
+  {
+   "do": "screenshot",
+   "name": "44-no-keyring",
+   "wait": 600
+  },
+  {
+   "do": "eval",
+   "js": "return dk.accounts.list().length",
+   "expect": 0,
+   "note": "and does not keep it"
+  },
+  {
+   "do": "closeOverlays"
+  },
+  {
+   "do": "login",
+   "note": "the login on the provider's page works without a keyring"
+  },
+  {
+   "do": "expectLoggedIn",
+   "webId": "{{TEST_WEBID}}"
+  }
+ ]
+}

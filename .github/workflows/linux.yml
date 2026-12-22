@@ -33,7 +33,7 @@ jobs:
           echo "$SIDECAR_SHA256  $SIDECAR" | sha256sum -c -
           echo "$LICENSES_SHA256  LICENSES-linux.txt" | sha256sum -c -
       - uses: actions/upload-artifact@v4
-        with: { name: sidecar, path: ., retention-days: 7 }
+        with: { name: sidecar, path: ., retention-days: 1 }
 
   build:
     needs: sidecar
@@ -97,9 +97,13 @@ jobs:
           scripts/check-release.sh src-tauri/target/release/data-kitchen
           mkdir -p ../release && cp src-tauri/target/release/bundle/deb/*.deb src-tauri/target/release/bundle/appimage/*.AppImage ../release/
           cd ../release && for f in *; do mv "$f" "$(echo "$f" | tr ' ' '-')"; done; sha256sum * | tee SHA256SUMS; ls -l
+      - name: Inside the release files
+        if: ${{ !cancelled() }}
+        working-directory: app
+        run: scripts/linux/inspect.sh ../release
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
-        with: { name: release-files, path: release, retention-days: 14 }
+        with: { name: release-files, path: release, retention-days: 2 }
       - name: End-to-end, web tab isolation
         if: ${{ !cancelled() }}
         timeout-minutes: 15
@@ -118,6 +122,12 @@ jobs:
         env: { FRONT: "${{ github.workspace }}/dist-e2e" }
         working-directory: app
         run: OUT=$GITHUB_WORKSPACE/out/accounts scripts/linux/desktop.sh scripts/e2e-accounts.sh src-tauri/target/debug/data-kitchen
+      - name: End-to-end, no keyring
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        env: { FRONT: "${{ github.workspace }}/dist-e2e" }
+        working-directory: app
+        run: KEYRING=none OUT=$GITHUB_WORKSPACE/out/nokeyring scripts/linux/desktop.sh scripts/e2e.sh src-tauri/target/debug/data-kitchen scripts/linux/44-no-keyring.json
       - name: End-to-end, tools
         if: ${{ !cancelled() }}
         timeout-minutes: 15
@@ -137,7 +147,7 @@ jobs:
         run: mkdir -p out; find out -type d -name run -prune -exec rm -rf {} + 2>/dev/null; ls -R out | head -80
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: results, path: out, retention-days: 14 }
+        with: { name: results, path: out, retention-days: 5 }
 
   start:
     needs: build
@@ -147,18 +157,22 @@ jobs:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]
         file: [deb, AppImage]
+        keyring: ["yes", none]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    env: { KEYRING: "${{ matrix.keyring }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: release-files, path: files }
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends xvfb x11-utils xdotool imagemagick openbox dbus-x11 gnome-keyring libsecret-tools fonts-dejavu-core curl desktop-file-utils
+          sudo apt-get install -y -qq --no-install-recommends xvfb x11-utils xdotool imagemagick openbox dbus-x11 fonts-dejavu-core curl desktop-file-utils
+          [ "$KEYRING" = none ] || sudo apt-get install -y -qq --no-install-recommends gnome-keyring libsecret-tools
       - if: matrix.file == 'deb'
         run: |
-          sudo apt-get install -y ./files/*.deb
+          sudo apt-get install -y --no-install-recommends ./files/*.deb
+          [ "$KEYRING" != none ] || { ! command -v gnome-keyring-daemon; }
           dpkg -L data-kitchen; desktop-file-validate /usr/share/applications/*ata*itchen*.desktop
           scripts/linux/desktop.sh scripts/linux/smoke.sh /usr/bin/data-kitchen out
       - if: matrix.file == 'AppImage'
@@ -169,4 +183,4 @@ jobs:
           scripts/linux/desktop.sh scripts/linux/smoke.sh "$(ls "$PWD"/files/*.AppImage)" out
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "start-${{ matrix.os }}-${{ matrix.file }}", path: out, retention-days: 14 }
+        with: { name: "start-${{ matrix.os }}-${{ matrix.file }}-keyring-${{ matrix.keyring }}", path: out, retention-days: 5 }

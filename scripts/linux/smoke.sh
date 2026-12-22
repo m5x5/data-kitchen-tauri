@@ -28,6 +28,11 @@ import -window root "$OUT/pod.png"
 diff=$(compare -metric AE "$OUT/start.png" "$OUT/pod.png" null: 2>&1 | cut -d. -f1 | cut -d' ' -f1)
 [ "${diff:-0}" -gt 20000 ]; check "Ctrl+L and an address show another page ($diff pixels changed)" $?
 
+if [ "${KEYRING:-yes}" = none ]; then
+  grep -rq 'logins cannot be remembered' "$DATA/logs"; check "no keyring: the log says so in a plain sentence" $?
+  kill -0 $A 2>/dev/null; check "no keyring: the app keeps running" $?
+fi
+
 PODS=$(pgrep -fc 'sparq-lws-core' || true)
 timeout 30 "$APP" > "$OUT/second.log" 2>&1; code=$?
 [ $code = 0 ] && kill -0 $A 2>/dev/null; check "a second start ends and leaves the first alone (exit $code)" $?
