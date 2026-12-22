@@ -44,7 +44,7 @@
   {
    "do": "screenshot",
    "name": "44-no-keyring",
-   "wait": 600
+   "wait": 6000
   },
   {
    "do": "eval",
