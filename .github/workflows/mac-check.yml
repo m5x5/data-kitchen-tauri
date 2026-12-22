@@ -15,12 +15,7 @@ env:
 
 jobs:
   mac:
-    # Runners with Apple silicon are often not to be had; either one is enough for a check.
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-14, macos-15-intel]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-15-intel # with Apple silicon there was none to be had
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

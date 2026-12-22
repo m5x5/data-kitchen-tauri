@@ -151,6 +151,8 @@ for s in "${SCEN[@]}"; do
     # The pod sidecar must be gone after a normal exit.
     spid=$(cat "$DK_DATA_DIR/pod/sparq.pid" 2>/dev/null); [ -n "$spid" ] && kill -0 "$spid" 2>/dev/null && echo "   WARNING: pod pid $spid survived the app"
   fi
+  # On Linux nothing encrypts a login key in the web view's storage. Look after every run: the next start would clear it.
+  if [ "$(uname)" = Linux ]; then TOTAL=$((TOTAL+1)); python3 "$ROOT/scripts/linux/webdata.py" "$DK_DATA_DIR/webview" || FAILED=$((FAILED+1)); fi
   TOTAL=$((TOTAL+1))
   python3 - "$res" <<'PY' || FAILED=$((FAILED+1))
 import json, sys
@@ -167,10 +169,6 @@ print(f"   => {'PASS' if r.get('ok') else 'FAIL'}" + (f" ({r.get('passed')}/{r.g
 sys.exit(0 if r.get("ok") else 1)
 PY
 done
-# On Linux nothing would encrypt a login key in the web view's storage, so none may get there.
-if [ "$(uname)" = Linux ]; then
-  TOTAL=$((TOTAL+1)); python3 "$ROOT/scripts/linux/webdata.py" "$DK_DATA_DIR/webview" || FAILED=$((FAILED+1))
-fi
 # No log may hold a test password or a token (prints only where, never what).
 python3 - "$DK_DATA_DIR/logs" "$RUN/idp/test-account.json" <<'PY' || { FAILED=$((FAILED+1)); TOTAL=$((TOTAL+1)); }
 import json, pathlib, re, sys

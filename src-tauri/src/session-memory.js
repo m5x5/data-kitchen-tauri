@@ -1,10 +1,11 @@
   // Only what SolidOS uses of IndexedDB, for the one database that holds a login (platform.rs).
-  var NAME = 'soidc', stores = new Map(), real = indexedDB, open = real.open.bind(real), remove = real.deleteDatabase.bind(real)
+  // On the prototype: WebKit may drop the `indexedDB` object with everything set on it, and make a new one.
+  var NAME = 'soidc', stores = new Map(), P = IDBFactory.prototype, open = P.open, remove = P.deleteDatabase
   // A login of an earlier start is gone: do not wait for it.
   try {
     if (!sessionStorage.getItem('dk.started')) { sessionStorage.setItem('dk.started', '1'); localStorage.removeItem('dk.hadSession') }
   } catch (e) { /* no storage */ }
-  remove(NAME)
+  remove.call(indexedDB, NAME)
   function target(o) {
     var t = new EventTarget()
     o.addEventListener = t.addEventListener.bind(t)
@@ -50,13 +51,24 @@
       close: function () {},
     })
   }
-  Object.defineProperty(real, 'open', { configurable: true, writable: true, value: function (name, version) {
-    if (name !== NAME) return arguments.length > 1 ? open(name, version) : open(name)
+  Object.defineProperty(P, 'open', { configurable: true, writable: true, value: function (name, version) {
+    if (String(name) !== NAME) return arguments.length > 1 ? open.call(this, name, version) : open.call(this, name)
     var r = target({ result: database(), error: null })
     setTimeout(function () { if (!stores.size) r.fire('upgradeneeded'); r.fire('success') }, 0)
     return r
   } })
-  Object.defineProperty(real, 'deleteDatabase', { configurable: true, writable: true, value: function (name) {
-    if (name === NAME) stores.clear()
-    return remove(name)
+  Object.defineProperty(P, 'deleteDatabase', { configurable: true, writable: true, value: function (name) {
+    if (String(name) === NAME) stores.clear()
+    return remove.call(this, name)
   } })
+  // The login library renews tokens in a SharedWorker, which reads and writes the database by itself, on disk.
+  // Its code runs in the page instead, where it finds the login in memory. It is the only shared worker here.
+  window.SharedWorker = function (url) {
+    var channel = new MessageChannel()
+    this.port = channel.port1
+    import(new URL(url, location.href).href).then(function () {
+      var connect = self.onconnect
+      self.onconnect = null
+      connect({ ports: [channel.port2] })
+    }).catch(function (e) { console.error('The login cannot be renewed:', e) })
+  }

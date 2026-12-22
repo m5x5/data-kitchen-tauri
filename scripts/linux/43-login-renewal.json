@@ -1,0 +1,14 @@
+{
+  "name": "43-login-renewal",
+  "timeoutSeconds": 180,
+  "steps": [
+    {"do": "podRunning"},
+    {"do": "login"},
+    {"do": "expectLoggedIn", "webId": "{{TEST_WEBID}}"},
+    {"do": "eval", "note": "the login in memory can be renewed, as it must be every few minutes", "js": "const s = window.SolidLogic.authSession; const token = () => s.getTokenDetails?.()?.access_token ?? s.tokenDetails?.access_token ?? s.currentTokenDetails?.access_token; const before = token(); if (!before) throw new Error('no token to compare: ' + Object.keys(s)); const by = s.worker ? 'worker' : 'page'; if (s.worker) s.worker.port.postMessage({ type: 'SCHEDULE', payload: { ...s.getTokenDetails(), expires_in: 40 } }); else await s.restore(); for (let i = 0; i < 390 && token() === before; i++) await new Promise((r) => setTimeout(r, 100)); if (token() === before) throw new Error('not renewed by the ' + by); return 'renewed by the ' + by"},
+    {"do": "expectLoggedIn", "webId": "{{TEST_WEBID}}"},
+    {"do": "navigate", "uri": "./settings/prefs.ttl"},
+    {"do": "expectError", "status": null, "note": "the renewed login still opens a private file"},
+    {"do": "eval", "note": "nothing of it in the database on disk", "js": "return (await indexedDB.databases()).map((d) => d.name).filter((n) => n === 'soidc')", "expect": []}
+  ]
+}

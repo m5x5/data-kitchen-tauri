@@ -3,11 +3,13 @@ be in it. Reads every IndexedDB file and all other storage; prints names and cou
 import pathlib, re, sqlite3, sys
 
 root = pathlib.Path(sys.argv[1])
-files = [f for f in root.rglob("*") if f.is_file()]
+files = sorted(f for f in root.rglob("*") if f.is_file())
 bad = []
 # Forms of a key or token, not the bare words: those are also in the code WebKit caches.
 secret = re.compile(rb'refresh_token"?\s*[:=]\s*"?[\w.-]{12}|"d"\s*:\s*"[\w-]{40}|eyJ[\w-]{10,}\.eyJ[\w-]{10,}')
 for f in files:
+    if f.name.endswith("-shm") or not f.exists():
+        continue  # an index SQLite makes and removes by itself
     data = f.read_bytes()
     if secret.search(data) or secret.search(data.replace(b"\0", b"")):
         bad.append(f"{f.name}: looks like a token or key")

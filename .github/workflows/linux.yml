@@ -111,7 +111,7 @@ jobs:
         timeout-minutes: 15
         env: { FRONT: "${{ github.workspace }}/dist-e2e" }
         working-directory: app
-        run: OUT=$GITHUB_WORKSPACE/out/app scripts/linux/desktop.sh scripts/e2e.sh src-tauri/target/debug/data-kitchen 01-browse-login-write 02-restart-persistence 20-files 21-pods 22-basics 23-basics-restart 24-log 25-group-moves zz-orphan
+        run: OUT=$GITHUB_WORKSPACE/out/app scripts/linux/desktop.sh scripts/e2e.sh src-tauri/target/debug/data-kitchen 01-browse-login-write 02-restart-persistence 20-files 21-pods 22-basics 23-basics-restart 24-log 25-group-moves scripts/linux/43-login-renewal.json zz-orphan
       - name: End-to-end, accounts
         if: ${{ !cancelled() }}
         timeout-minutes: 15

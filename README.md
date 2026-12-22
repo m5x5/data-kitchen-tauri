@@ -246,7 +246,8 @@ The x86_64 packages (.deb, AppImage) are built and tested by `.github/workflows/
 there and on 24.04, on a virtual X11 desktop. No real desktop, Wayland session, other distribution or ARM has been tried.
 
 - **Logins.** WebKit on Linux has no Keychain to protect a stored login key, so the login on a provider's own page is held
-  in memory only (`src-tauri/src/session-memory.js`) and ends when the app quits or the window reloads. "Remember…" under
+  in memory only (`src-tauri/src/session-memory.js`) and ends when the app quits or the window reloads. After every scenario,
+  `scripts/linux/webdata.py` checks that none is on disk. "Remember…" under
   Accounts keeps an app login in the Secret Service (GNOME Keyring, KWallet, KeePassXC). Without one nothing is remembered.
 - **Edit with** takes a `.desktop` file and starts it with `gio launch`.
 - **Pod Archive** is a Mac app, so nothing asks for it here.
