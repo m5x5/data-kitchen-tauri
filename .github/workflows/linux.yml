@@ -42,7 +42,7 @@ jobs:
         with: { name: sidecar, path: sidecar }
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
@@ -63,7 +63,7 @@ jobs:
           rustup toolchain install stable --profile minimal && rustup default stable && rustc -V
       - name: Compile
         working-directory: app
-        env: { DK_PLATFORM: linux, VITE_DK_OFF_FEATURES: notes }
+        env: { DK_PLATFORM: linux, VITE_DK_OFF_FEATURES: "transfer,notes" }
         run: |
           pnpm build
           cd src-tauri && cargo build --locked --features e2e 2>&1 | tail -150
@@ -83,7 +83,7 @@ jobs:
       - name: Release files
         if: ${{ !cancelled() }}
         working-directory: app
-        env: { VITE_DK_OFF_FEATURES: notes }
+        env: { VITE_DK_OFF_FEATURES: "transfer,notes" }
         run: |
           pnpm tauri build --verbose 2>&1 | tail -80
           scripts/check-release.sh src-tauri/target/release/data-kitchen
@@ -108,9 +108,17 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: app
         run: OUT=$GITHUB_WORKSPACE/out/tools scripts/linux/desktop.sh scripts/e2e-tools.sh src-tauri/target/debug/data-kitchen
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            app/src-tauri/target
+          key: linux-22-${{ hashFiles('app/src-tauri/Cargo.lock') }}-${{ github.sha }}
       - name: Collect results
         if: always()
-        run: find out -type d -name run -prune -exec rm -rf {} + 2>/dev/null; ls -R out | head -80
+        run: mkdir -p out; find out -type d -name run -prune -exec rm -rf {} + 2>/dev/null; ls -R out | head -80
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: results, path: out, retention-days: 14 }
