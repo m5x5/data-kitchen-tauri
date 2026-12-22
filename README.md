@@ -130,7 +130,7 @@ the isolation of web tabs (38) and of outside content in the main window (39).
 |---|---|---|
 | What | a plain `WKWebView` | a Tauri child webview (`Window::add_child`) |
 | Used on | macOS | Windows and Linux; on macOS only in builds with the cargo feature `web-child` and `DK_WEB_BACKEND=child` |
-| State | tested (`scripts/e2e-web.sh <binary>`) | tested on macOS (`scripts/e2e-web.sh <binary> child`); **the Windows and Linux parts have never been compiled or run** |
+| State | tested (`scripts/e2e-web.sh <binary>`) | tested on macOS and in CI on Ubuntu 22.04 (`scripts/e2e-web.sh <binary> child`); **the Windows part has never been compiled or run** |
 
 - **Blocked addresses** (`web/block.rs`): loopback in every spelling, private, link-local and CGNAT ranges, names without a dot, and names under `.localhost`, `.local`, `.internal`, `.lan`, `.home`, `.home.arpa`, `.intranet` and `.ts.net`. That holds for the page, frames, forms, scripts, images, fetch, WebSockets, workers and redirects. WebRTC is off, because content rules do not cover it. The tab says when something was blocked.
 - **Local addresses you open yourself** work, and such a page may load from its own host only (any port except the app's). A public page can never lead there, also not by a redirect.
@@ -142,7 +142,7 @@ the isolation of web tabs (38) and of outside content in the main window (39).
 |---|---|
 | all | Tauri's `ipc:` address exists in these pages too; it refuses every call without the app's key (error 500), while the Mac backend has no such address. Tauri does not say whether a request comes from a frame or whether a page failed to load (a time limit stands in); it gives no reason for a blocked request inside a page, so the note appears only for frames and navigation; pop-ups and downloads without a click are only limited to two per second (on the Mac WebKit itself asks for the click) |
 | Windows | network block through Chromium's `--host-resolver-rules` (from its documentation); each local host you open gets its own data folder; Tauri's IPC script stays in the page and only the permissions refuse it; back and forward are always enabled after the second page |
-| Linux | same content rules as on the Mac, WebRTC off by setting; Tauri places the view in a GTK container meant for X11 and Wayland, but position and stacking on Wayland are unchecked |
+| Linux | same content rules as on the Mac, WebRTC off by setting; the app asks GTK for X11, so on Wayland it runs through XWayland (set `GDK_BACKEND` to choose otherwise). Tested on an X server only |
 
 ### Copy, move and sync between pods
 
@@ -239,6 +239,20 @@ the isolation of web tabs (38) and of outside content in the main window (39).
   form. In debug E2E builds only, `DK_E2E_FRONTEND` can point the window at another local frontend
   build (for before/after screenshots). `scripts/check-release.sh` verifies that the shipped binary
   never reads `DK_E2E` and has no other frontend. The names of the test commands are in every build; they refuse to work.
+
+## Linux
+
+The x86_64 packages (.deb, AppImage) are built and tested by `.github/workflows/linux.yml` on Ubuntu 22.04 and started
+there and on 24.04, on a virtual X11 desktop. No real desktop, Wayland session, other distribution or ARM has been tried.
+
+- **Logins.** WebKit on Linux has no Keychain to protect a stored login key, so the login on a provider's own page is held
+  in memory only (`src-tauri/src/session-memory.js`) and ends when the app quits or the window reloads. "Remember…" under
+  Accounts keeps an app login in the Secret Service (GNOME Keyring, KWallet, KeePassXC). Without one nothing is remembered.
+- **Edit with** takes a `.desktop` file and starts it with `gio launch`.
+- **Pod Archive** is a Mac app, so nothing asks for it here.
+- **Words and keys**: the frontend is written for the Mac; `scripts/linux/words.ts` replaces names and shortcuts at build time.
+  ⌘ becomes Ctrl; the tabs switch with Ctrl+PageUp and Ctrl+PageDown.
+- `scripts/linux/desktop.sh <command>` runs any of the test scripts on a virtual desktop with an empty keyring of its own.
 
 ## Known limitations
 

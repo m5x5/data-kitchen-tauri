@@ -21,6 +21,15 @@ not published. A server built from sparq's main branch lacks them, and the app h
 - `SOLID_SERVER_EXTRA_CA_FILE` (only used by the tests)
 - `SOLID_SERVER_BLOB_DIR` and `SOLID_SERVER_IMPORT_CSS_DIR`
 
-Only macOS on Apple silicon has been built and tested.
+Built and tested: macOS on Apple silicon, and Linux on x86_64. The Linux one is cross-built on the Mac for glibc 2.31:
+
+```sh
+rustup target add x86_64-unknown-linux-gnu
+RUSTFLAGS="--remap-path-prefix=$HOME=/build" cargo zigbuild --locked --release -p sparq-lws-core --bin sparq-lws-core --target x86_64-unknown-linux-gnu.2.31
+```
+
+CI (`.github/workflows/linux.yml`) takes it from the draft release "build-inputs", as well as the licence texts
+(`scripts/licenses.py LICENSES-linux.txt <sparq checkout> annotate-widget`). Both are pinned by SHA-256 in the workflow. When
+`pnpm-lock.yaml` or `Cargo.lock` changes, make the licence texts again and update `LICENSES_SHA256` and `LICENSES_FOR`.
 
 `make-test-tls.sh` creates the certificates for the test login provider on first use.

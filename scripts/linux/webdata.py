@@ -13,10 +13,12 @@ for f in files:
         bad.append(f"{f.name}: looks like a token or key")
     if data[:15] == b"SQLite format 3" and "indexeddb" in str(f).lower():
         db = sqlite3.connect(f)
+        db.create_collation("IDBKEY", lambda a, b: (a > b) - (a < b))
         name = [v if isinstance(v, str) else bytes(v).decode("utf-16-le", "replace") for (v,) in db.execute("SELECT value FROM IDBDatabaseInfo WHERE key = 'DatabaseName'")]
         rows = db.execute("SELECT count(*) FROM Records").fetchone()[0]
+        stores = [n for (n,) in db.execute("SELECT name FROM ObjectStoreInfo")]
         db.close()
-        print(f"   IndexedDB {name}: {rows} records")
+        print(f"   IndexedDB {name}, stores {stores}: {rows} records")
         if rows and any("soidc" in n for n in name):
             bad.append(f"IndexedDB {name}: {rows} records")
 ok = files and not bad

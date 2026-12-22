@@ -88,7 +88,15 @@ pub fn window_geometry_set(window: crate::MainWindow, width: f64, height: f64, x
     // set_size takes the content size without the title bar, which is drawn over the page.
     let s = window.scale_factor().map_err(e)?;
     let bar = (window.inner_position().map_err(e)?.y - window.outer_position().map_err(e)?.y).max(0) as f64 / s;
-    window.set_size(tauri::LogicalSize::new(width, height - bar)).map_err(e)?;
+    #[cfg(target_os = "macos")]
+    let (side, bar) = (0.0, bar);
+    // Elsewhere the window manager's frame has borders too; without them the window would grow each time.
+    #[cfg(not(target_os = "macos"))]
+    let (side, bar) = {
+        let (o, i) = (window.outer_size().map_err(e)?, window.inner_size().map_err(e)?);
+        (o.width.saturating_sub(i.width) as f64 / s, bar.max(o.height.saturating_sub(i.height) as f64 / s))
+    };
+    window.set_size(tauri::LogicalSize::new(width - side, height - bar)).map_err(e)?;
     let screens: Vec<Geometry> = window
         .available_monitors()
         .map_err(e)?

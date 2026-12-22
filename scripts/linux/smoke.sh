@@ -22,8 +22,11 @@ import -window root "$OUT/start.png"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$(base)/me/public/")" = 200 ]; check "public folder can be read" $?
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$(base)/me/settings/prefs.ttl")" = 401 ]; check "private file needs a login" $?
 W=$(window | head -1)
-xdotool windowactivate --sync "$W" key --window "$W" ctrl+l; sleep 1; xdotool type './public/'; xdotool key Return; sleep 12
+# Real key presses: the menu's Ctrl+L, an address, Enter.
+xdotool windowactivate --sync "$W"; xdotool key ctrl+l; sleep 1; xdotool type --delay 40 './public/'; sleep 1; xdotool key Return; sleep 15
 import -window root "$OUT/pod.png"
+diff=$(compare -metric AE "$OUT/start.png" "$OUT/pod.png" null: 2>&1 | cut -d. -f1 | cut -d' ' -f1)
+[ "${diff:-0}" -gt 20000 ]; check "Ctrl+L and an address show another page ($diff pixels changed)" $?
 
 PODS=$(pgrep -fc 'sparq-lws-core' || true)
 timeout 30 "$APP" > "$OUT/second.log" 2>&1; code=$?
@@ -31,9 +34,8 @@ timeout 30 "$APP" > "$OUT/second.log" 2>&1; code=$?
 [ "$(pgrep -fc 'sparq-lws-core')" = "$PODS" ]; check "still one pod" $?
 
 B=$(base)
-xdotool search --onlyvisible --name '^Data Kitchen$' windowclose; sleep 1
-xdotool key --window "$(window | head -1)" ctrl+q 2>/dev/null
-T=40 wait_for bash -c "! kill -0 $A"; check "the app ends" $?
+xdotool windowactivate --sync "$(window | head -1)"; xdotool key ctrl+q
+T=40 wait_for bash -c "! kill -0 $A"; check "Ctrl+Q ends the app" $?
 T=20 wait_for pod_down "$B"; check "the pod ends with it" $?
 
 "$APP" > "$OUT/again.log" 2>&1 & A=$!
@@ -42,5 +44,5 @@ wait_for pod_up; check "starts again" $?
 APPPID=$(pgrep -x data-kitchen | head -1)
 kill -9 "$APPPID"; T=24 wait_for pod_down "$B"; check "the pod ends when the app is killed" $?
 pkill -9 -f sparq-lws-core; kill $A 2>/dev/null
-[ $fail = 0 ] && echo "SMOKE PASS" || { echo "SMOKE FAIL"; tail -30 "$OUT"/*.log; }
+[ $fail = 0 ] && echo "SMOKE PASS" || { echo "SMOKE FAIL"; for f in "$OUT"/*.log; do echo "== $f"; tail -n 30 "$f"; done; }
 exit $fail

@@ -156,14 +156,15 @@ jobs:
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends xvfb x11-utils xdotool imagemagick openbox dbus-x11 gnome-keyring libsecret-tools fonts-dejavu-core curl desktop-file-utils
-          sudo apt-get install -y -qq libfuse2 || sudo apt-get install -y -qq libfuse2t64
       - if: matrix.file == 'deb'
         run: |
           sudo apt-get install -y ./files/*.deb
           dpkg -L data-kitchen; desktop-file-validate /usr/share/applications/*ata*itchen*.desktop
           scripts/linux/desktop.sh scripts/linux/smoke.sh /usr/bin/data-kitchen out
       - if: matrix.file == 'AppImage'
+        # The graphics drivers of the system, which every desktop has, are not in an AppImage.
         run: |
+          sudo apt-get install -y -qq --no-install-recommends libegl1 libgl1 libgles2 libgbm1 libgl1-mesa-dri
           chmod +x files/*.AppImage
           scripts/linux/desktop.sh scripts/linux/smoke.sh "$(ls "$PWD"/files/*.AppImage)" out
       - uses: actions/upload-artifact@v4

@@ -15,7 +15,12 @@ env:
 
 jobs:
   mac:
-    runs-on: macos-15
+    # Runners with Apple silicon are often not to be had; either one is enough for a check.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -29,8 +34,8 @@ jobs:
           (cd zeroth-pod && pnpm install --frozen-lockfile)
           cd app && pnpm install --frozen-lockfile && pnpm build
           # The Mac's pod server is not here: an empty file lets the app compile; tests that start it are not run.
-          mkdir -p src-tauri/binaries && install -m 755 /dev/null src-tauri/binaries/sparq-lws-core-aarch64-apple-darwin
           rustup toolchain install stable --profile minimal && rustup default stable
+          mkdir -p src-tauri/binaries && install -m 755 /dev/null "src-tauri/binaries/sparq-lws-core-$(rustc -vV | sed -n 's/^host: //p')"
           cd src-tauri && cargo check --locked && cargo check --locked --tests --features e2e,web-child && cargo test --locked --lib && cargo test --locked --lib --features e2e
       - working-directory: app
         run: pnpm exec vitest run --exclude tests/notes.test.ts
