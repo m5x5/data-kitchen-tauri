@@ -76,7 +76,7 @@ impl Log {
 pub fn init(dir: &Path) {
     let Ok(l) = Log::open(&dir.join(FILE), MAX_BYTES) else { return };
     *LOG.lock().unwrap_or_else(|e| e.into_inner()) = Some(l);
-    write("info", &format!("Data Kitchen {} started, macOS app, pid {}", env!("CARGO_PKG_VERSION"), std::process::id()));
+    write("info", &format!("Data Kitchen {} started, {} app, pid {}", env!("CARGO_PKG_VERSION"), if cfg!(target_os = "macos") { "macOS" } else { std::env::consts::OS }, std::process::id()));
     let before = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |p| {
         write("error", &format!("panic: {p}"));

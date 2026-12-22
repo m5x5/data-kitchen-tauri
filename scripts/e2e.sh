@@ -169,9 +169,7 @@ PY
 done
 # On Linux nothing would encrypt a login key in the web view's storage, so none may get there.
 if [ "$(uname)" = Linux ]; then
-  TOTAL=$((TOTAL+1)); dbs=$(find "$DK_DATA_DIR/webview" -type f | wc -l)
-  bad=$(find "$DK_DATA_DIR/webview" -type f -ipath '*indexeddb*' -exec grep -laiE 'soidc|refresh_?token|dpop' {} + | wc -l)
-  if [ "$dbs" -gt 0 ] && [ "$bad" -eq 0 ]; then echo "== no stored page login on disk: ok ($dbs files of web storage)"; else echo "== FAIL: page login on disk ($bad of $dbs files)"; FAILED=$((FAILED+1)); fi
+  TOTAL=$((TOTAL+1)); python3 "$ROOT/scripts/linux/webdata.py" "$DK_DATA_DIR/webview" || FAILED=$((FAILED+1))
 fi
 # No log may hold a test password or a token (prints only where, never what).
 python3 - "$DK_DATA_DIR/logs" "$RUN/idp/test-account.json" <<'PY' || { FAILED=$((FAILED+1)); TOTAL=$((TOTAL+1)); }
@@ -189,6 +187,7 @@ bad = [f"{f.name}:{n}" for f in logs for n, l in enumerate(f.read_text(errors="r
 print(f"== logs without secrets: {'FAIL ' + ', '.join(bad[:10]) if bad else 'ok'} ({', '.join(sorted(f.name for f in logs)) or 'no logs'})")
 sys.exit(1 if bad or not logs else 0)
 PY
+[ "$(uname)" = Linux ] && cp -R "$DK_DATA_DIR/logs" "$OUT/" # CI keeps only $OUT without run/
 
 echo
 echo "E2E: $((TOTAL-FAILED))/$TOTAL scenarios passed. Results and screenshots: $OUT"

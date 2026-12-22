@@ -80,7 +80,7 @@ impl Grant {
             }
         }
         if rel.contains('\0') || rel.contains('\\') || rel.starts_with('/') {
-            return Err(format!("\"{rel}\" is not a possible file name on this Mac"));
+            return Err(format!("\"{rel}\" is not a possible file name on {}", crate::platform::words::THIS));
         }
         let mut path = self.root.clone();
         let parts: Vec<&str> = rel.split('/').filter(|p| !p.is_empty()).collect();
@@ -88,7 +88,7 @@ impl Grant {
             if !matches!(Path::new(part).components().collect::<Vec<_>>()[..], [Component::Normal(_)]) {
                 return Err(format!("\"{part}\" is not a possible file name"));
             }
-            path.push(part);
+            path.push(on_disk(&path, part));
             match std::fs::symlink_metadata(&path) {
                 Ok(m) if m.file_type().is_symlink() => return Err(format!("{part} is a link; links are not followed")),
                 Ok(m) if i + 1 < parts.len() && !m.is_dir() => return Err(format!("{part} is not a folder")),
@@ -99,10 +99,25 @@ impl Grant {
     }
 }
 
+/// macOS finds a name however its letters are composed ("ü" as one character or as "u" and two dots). Other
+/// systems compare bytes, and the interface always sends composed names: look for the same name in the folder.
+fn on_disk(dir: &Path, name: &str) -> std::ffi::OsString {
+    #[cfg(target_os = "linux")]
+    if !name.is_ascii() && std::fs::symlink_metadata(dir.join(name)).is_err() {
+        use unicode_normalization::UnicodeNormalization;
+        let same = |n: &std::ffi::OsStr| n.to_str().is_some_and(|n| n.nfc().eq(name.nfc()));
+        if let Some(e) = std::fs::read_dir(dir).ok().and_then(|d| d.flatten().find(|e| same(&e.file_name()))) {
+            return e.file_name();
+        }
+    }
+    let _ = dir;
+    name.into()
+}
+
 fn io(e: std::io::Error) -> String {
     match e.kind() {
         std::io::ErrorKind::AlreadyExists => "a file with this name exists already".into(),
-        std::io::ErrorKind::PermissionDenied => "macOS does not allow this".into(),
+        std::io::ErrorKind::PermissionDenied => if cfg!(target_os = "macos") { "macOS does not allow this" } else { "the system does not allow this" }.into(),
         _ => e.to_string(),
     }
 }

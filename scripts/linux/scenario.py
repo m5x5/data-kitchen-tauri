@@ -21,6 +21,6 @@ for s in steps:
     out.append(s)
 d["steps"] = out
 text = json.dumps(d, ensure_ascii=False)
-for a, b in (("deleted from this Mac", "deleted from this computer"), ("metaKey: true", "ctrlKey: true"), ("metaKey:true", "ctrlKey:true")):
+for a, b in (("deleted from this Mac", "deleted from this computer"), ("'⌘L'", "'Ctrl+L'"), ("metaKey: true", "ctrlKey: true"), ("metaKey:true", "ctrlKey:true")):
     text = text.replace(a, b)
 open(path, "w").write(text)

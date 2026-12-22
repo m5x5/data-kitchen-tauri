@@ -32,7 +32,7 @@ fn outsiders_get_public_files_only() {
     let port = free_port().unwrap();
     let m = PodManager::new(
         PodPaths {
-            bin: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("binaries/sparq-lws-core-aarch64-apple-darwin"),
+            bin: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(if cfg!(target_os = "macos") { "binaries/sparq-lws-core-aarch64-apple-darwin" } else { "binaries/sparq-lws-core-x86_64-unknown-linux-gnu" }),
             data_dir: d.path().join("pod"),
             log_file: d.path().join("logs/pod.log"),
             watchdog_exe: None,

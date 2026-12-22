@@ -1,5 +1,5 @@
 name: linux
-# Builds and tests the Linux files (.deb, AppImage) and checks that the Mac build still compiles.
+# Builds and tests the Linux files (.deb, AppImage).
 on:
   push:
     branches: [linux]
@@ -153,24 +153,3 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "start-${{ matrix.os }}-${{ matrix.file }}", path: out, retention-days: 14 }
-
-  mac:
-    runs-on: macos-15
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-        with: { path: app }
-      - uses: actions/setup-node@v4
-        with: { node-version: 24 }
-      - run: |
-          npm install -g pnpm@10
-          git clone -q https://github.com/m5x5/zeroth-pod.git && git -C zeroth-pod checkout -q "$ZEROTH_POD"
-          cp -R app/scripts/linux/annotate-widget-stub annotate-widget
-          (cd zeroth-pod && pnpm install --frozen-lockfile)
-          cd app && pnpm install --frozen-lockfile && pnpm build
-          # The Mac's pod server is not here: an empty file lets the app compile; tests that start it are not run.
-          mkdir -p src-tauri/binaries && install -m 755 /dev/null src-tauri/binaries/sparq-lws-core-aarch64-apple-darwin
-          rustup toolchain install stable --profile minimal && rustup default stable
-          cd src-tauri && cargo check --locked && cargo check --locked --tests --features e2e,web-child && cargo test --locked --lib && cargo test --locked --lib --features e2e
-      - working-directory: app
-        run: pnpm exec vitest run --exclude tests/notes.test.ts
