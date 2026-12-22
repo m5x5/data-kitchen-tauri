@@ -473,5 +473,6 @@ fn no_keyring_means_no_remembered_login() {
     let r = Record { client_id: "id".into(), secret: "s".into(), web_id: "https://a.example/#me".into(), issuer: "https://a.example/".into(), token_endpoint: String::new(), resource: String::new(), email: String::new(), pods: vec![], added_pods: vec![], created_at: 1 };
     let e = k.put(&r).unwrap_err();
     assert!(e.contains("cannot be remembered"), "{e}");
-    assert!(k.load().is_err());
+    // A keyring service without a keyring answers, but has nothing.
+    assert!(k.load().map_or(true, |l| l.is_empty()));
 }

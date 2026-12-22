@@ -71,6 +71,7 @@ jobs:
         env: { DK_PLATFORM: linux, VITE_DK_OFF_FEATURES: "transfer,notes" }
         run: |
           pnpm build
+          cp -R dist ../dist-e2e # the release build below leaves the test runner out
           cd src-tauri && cargo build --locked --features e2e 2>&1 | tail -150
           exit "${PIPESTATUS[0]}"
       - name: Unit tests, interface
@@ -84,6 +85,7 @@ jobs:
         run: |
           DK_TEST_KEYRING=1 ../scripts/linux/desktop.sh cargo test --locked --features e2e
           KEYRING=none DK_TEST_NO_KEYRING=1 ../scripts/linux/desktop.sh cargo test --locked --features e2e --lib no_keyring
+          DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent DK_TEST_NO_KEYRING=1 cargo test --locked --features e2e --lib no_keyring
           cargo test --locked --lib
       - name: Release files
         if: ${{ !cancelled() }}
@@ -100,18 +102,26 @@ jobs:
         with: { name: release-files, path: release, retention-days: 14 }
       - name: End-to-end, web tab isolation
         if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        env: { FRONT: "${{ github.workspace }}/dist-e2e" }
         working-directory: app
         run: OUT=$GITHUB_WORKSPACE/out/web scripts/linux/desktop.sh scripts/e2e-web.sh src-tauri/target/debug/data-kitchen child
       - name: End-to-end, app
         if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        env: { FRONT: "${{ github.workspace }}/dist-e2e" }
         working-directory: app
         run: OUT=$GITHUB_WORKSPACE/out/app scripts/linux/desktop.sh scripts/e2e.sh src-tauri/target/debug/data-kitchen 01-browse-login-write 02-restart-persistence 20-files 21-pods 22-basics 23-basics-restart 24-log 25-group-moves zz-orphan
       - name: End-to-end, accounts
         if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        env: { FRONT: "${{ github.workspace }}/dist-e2e" }
         working-directory: app
         run: OUT=$GITHUB_WORKSPACE/out/accounts scripts/linux/desktop.sh scripts/e2e-accounts.sh src-tauri/target/debug/data-kitchen
       - name: End-to-end, tools
         if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        env: { FRONT: "${{ github.workspace }}/dist-e2e" }
         working-directory: app
         run: OUT=$GITHUB_WORKSPACE/out/tools scripts/linux/desktop.sh scripts/e2e-tools.sh src-tauri/target/debug/data-kitchen
       - uses: actions/cache/save@v4
