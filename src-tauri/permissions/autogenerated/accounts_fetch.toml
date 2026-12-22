@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-accounts-fetch"
+description = "Enables the accounts_fetch command without any pre-configured scope."
+commands.allow = ["accounts_fetch"]
+
+[[permission]]
+identifier = "deny-accounts-fetch"
+description = "Denies the accounts_fetch command without any pre-configured scope."
+commands.deny = ["accounts_fetch"]

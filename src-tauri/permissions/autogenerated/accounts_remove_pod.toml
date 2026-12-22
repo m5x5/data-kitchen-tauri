@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-accounts-remove-pod"
+description = "Enables the accounts_remove_pod command without any pre-configured scope."
+commands.allow = ["accounts_remove_pod"]
+
+[[permission]]
+identifier = "deny-accounts-remove-pod"
+description = "Denies the accounts_remove_pod command without any pre-configured scope."
+commands.deny = ["accounts_remove_pod"]

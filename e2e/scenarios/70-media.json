@@ -1,0 +1,251 @@
+{
+ "name": "70-media",
+ "timeoutSeconds": 600,
+ "steps": [
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nreturn !!dk.player||!!document.getElementById('dk-player')",
+   "note": "no player code before a media page",
+   "expect": false
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:spoken-word"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nawait until(()=>$('.dk-genres [role=option]'),'genres');await pick('.dk-genres','Poetry');const n=await until(()=>$$('.dk-agents [role=option]').length,'speakers');return n+' speakers'",
+   "note": "browse by subject"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\ntype($('[role=search] input'),'leaves of grass librivox');await sleep(80);$('[role=search]').requestSubmit();await pick('.dk-items','Leaves of Grass');await until(()=>$('.dk-track'),'tracks',65000);return $('.dk-item h2').textContent+' · '+$$('.dk-track').length+' tracks'",
+   "note": "search archive.org, open a public-domain recording"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nP().setMuted(true);$('.dk-play-all').click();const a=await until(()=>P().state==='playing'&&P().time>0.3&&P().time,'playing (state '+P().state+', '+P().error+')',90000);await sleep(3000);const b=P().time;if(b-a<2)throw new Error('position stands still: '+a+' '+b);return `muted=${P().el.muted} ${a.toFixed(1)}→${b.toFixed(1)} s of ${P().duration}`",
+   "note": "play a public-domain recording, muted"
+  },
+  {
+   "do": "screenshot",
+   "name": "media-spoken-word-light",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "media-spoken-word-dark",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "newTab",
+   "uri": "kitchen:clock"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nconst a=P().time;await sleep(2500);const b=P().time;if(b-a<1.8)throw new Error('stopped '+a+' '+b);const r=document.getElementById('dk-player').getBoundingClientRect();return `goes on in another tab ${a.toFixed(1)}→${b.toFixed(1)}, bar ${r.width}×${r.height}`",
+   "note": "audio goes on while another tab is open"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nconst s=navigator.mediaSession;return JSON.stringify({title:s?.metadata?.title,state:s?.playbackState})",
+   "note": "Now Playing data for the media keys"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\ndocument.querySelector('.dk-queue-btn').click();await sleep(200);document.querySelector('.dk-shuffle').click();await sleep(200);const n=P().queue.upcoming.length;const first=P().queue.upcoming[0].key===P().current.key;document.querySelector('#dk-player [aria-label=\"Next\"]').click();const a=await until(()=>P().state==='playing'&&P().time>0.3&&P().time,'playing (state '+P().state+', '+P().error+')',90000);await sleep(3000);const b=P().time;if(b-a<2)throw new Error('position stands still: '+a+' '+b);return `shuffle on, ${n} tracks, current first=${first}, next plays`",
+   "note": "shuffle and next"
+  },
+  {
+   "do": "screenshot",
+   "name": "media-queue-light",
+   "wait": 900
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\ndocument.querySelector('.dk-clear').click();await sleep(300);if(P().current||document.querySelector('#dk-player [role=region]'))throw new Error('still there');return 'queue empty, bar gone'",
+   "note": "clear"
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:movies"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nawait until(()=>$('.dk-genres [role=option]'),'types');type($('[role=search] input'),'About Bananas');await sleep(80);$('[role=search]').requestSubmit();await pick('.dk-items','About Bananas');await until(()=>$('.dk-track'),'files',65000);P().setMuted(true);$('.dk-play-all').click();const a=await until(()=>P().state==='playing'&&P().time>0.3&&P().time,'playing (state '+P().state+', '+P().error+')',90000);await sleep(3000);const b=P().time;if(b-a<2)throw new Error('position stands still: '+a+' '+b);const v=P().video;return `${$('.dk-item h2').textContent} ${v.videoWidth}×${v.videoHeight}, ${a.toFixed(1)}→${b.toFixed(1)} s, on stage=${!!v.closest('.dk-video-stage')}`",
+   "note": "play a public-domain film, muted"
+  },
+  {
+   "do": "screenshot",
+   "name": "media-movies-light",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "media-movies-dark",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "selectTab",
+   "index": 0
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nawait sleep(400);const a=P().time;await until(()=>P().time-a>2,'film going on in the bar, from '+a,40000);const b=P().time;if(P().video.paused)throw new Error('paused');if(!P().video.closest('.dk-mini-video'))throw new Error('picture is not in the bar');return `film goes on in the bar ${a.toFixed(1)}→${b.toFixed(1)}`",
+   "note": "film goes on in the player bar"
+  },
+  {
+   "do": "screenshot",
+   "name": "media-movie-mini-light",
+   "wait": 900
+  },
+  {
+   "do": "selectTab",
+   "index": 1
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nawait sleep(400);const a=P().time;await sleep(2000);if(!P().video.closest('.dk-video-stage')||P().time-a<1)throw new Error('not back on stage or stopped');P().clear();return 'back on the stage'",
+   "note": "back to the film"
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:music"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nawait until(()=>$('.dk-genres [role=option]'),'genres');const g=$$('.dk-genres [role=option]').map(x=>x.textContent);await until(()=>$$('.dk-agents [role=option]').length,'artists');$$('.dk-agents [role=option]')[0].click();const n=await until(()=>$$('.dk-items [role=option]').length,'albums');return g.length+' genres, '+n+' items of the first artist'",
+   "note": "music: genre → artist → albums"
+  },
+  {
+   "do": "screenshot",
+   "name": "media-music-light",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "media-music-dark",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\n$$('[role=radio]').find(b=>b.textContent==='Playlists').click();const n=await until(()=>$$('.dk-playlists [role=option]').length,'playlists');$$('.dk-playlists [role=option]')[0].click();const t=await until(()=>$$('.dk-track').length,'tracks');return n+' playlists, first has '+t+' tracks'",
+   "note": "bundled playlists"
+  },
+  {
+   "do": "screenshot",
+   "name": "media-playlists-light",
+   "wait": 900
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\n$('.dk-tracks [aria-label=\"Add to favourites\"]').click();await sleep(500);$$('[role=radio]').find(b=>b.textContent==='Favourites').click();await pick('[aria-label=Favourites]','Single tracks');const n=await until(()=>$$('.dk-track').length,'favourite');const d=await __TAURI_INTERNALS__.invoke('store_read',{name:'media'});return `${n} favourite shown, ${d.favourites.length} saved locally`",
+   "note": "favourite, stored in the local file"
+  },
+  {
+   "do": "screenshot",
+   "name": "media-favourites-light",
+   "wait": 900
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:images"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nawait pick('.dk-topics','Tarot Decks');await until(()=>$$('.dk-collections [role=option]').length,'collections');$$('.dk-collections [role=option]')[0].click();const n=await until(()=>$$('.dk-grid img').filter(i=>i.complete&&i.naturalWidth).length,'thumbnails');return $('section h2').textContent+': '+$$('.dk-grid img').length+' pictures'",
+   "note": "image collection"
+  },
+  {
+   "do": "screenshot",
+   "name": "images-grid-light",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "images-grid-dark",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\n$('.dk-grid button').click();const key=k=>$('.dk-viewer').dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true}));await until(()=>$('.dk-viewer img')?.naturalWidth,'large picture');const t1=$('.dk-viewer b').textContent;key('ArrowRight');await until(()=>$('.dk-viewer b').textContent!==t1&&$('.dk-viewer img')?.naturalWidth,'next');const z1=$('.dk-zoom').textContent;key('+');key('+');await sleep(500);const z2=$('.dk-zoom').textContent;return `${t1} → ${$('.dk-viewer b').textContent} | zoom ${z1}→${z2} | ${$('.dk-artist').textContent} | ${$('.dk-license').textContent}`",
+   "note": "large view, arrow key, zoom, author, licence"
+  },
+  {
+   "do": "screenshot",
+   "name": "images-zoom-light",
+   "wait": 900
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\n$('.dk-viewer').dispatchEvent(new KeyboardEvent('keydown',{key:'0',bubbles:true}));await sleep(900);const A=$('.dk-picture').getBoundingClientRect(),I=$('.dk-picture > div').getBoundingClientRect();if(I.top<A.top||I.bottom>A.bottom+1||Math.abs((I.top-A.top)-(A.bottom-I.bottom))>2||Math.abs((I.left-A.left)-(A.right-I.right))>2)throw new Error('picture not centred: '+[A.top,A.bottom,I.top,I.bottom]);return $('.dk-zoom').textContent",
+   "note": "fit"
+  },
+  {
+   "do": "screenshot",
+   "name": "images-viewer-light",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "images-viewer-dark",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "note": "keys keep working on the last picture",
+   "expect": true,
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nconst next=()=>$('.dk-viewer [aria-label=\"Next picture\"]');for(let n=0;next()&&n<60;n++){next().focus();next().click();await sleep(60)}await sleep(200);const v=$('.dk-viewer');if(!v.contains(document.activeElement))throw new Error('focus lost');if(!$('.dk-grid').closest('[inert]'))throw new Error('grid reachable');return true"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\n$('.dk-viewer').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(200);return !$('.dk-viewer')",
+   "note": "Esc closes",
+   "expect": true
+  }
+ ]
+}

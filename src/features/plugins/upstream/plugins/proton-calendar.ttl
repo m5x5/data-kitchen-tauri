@@ -1,0 +1,13 @@
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix ui:   <http://www.w3.org/ns/ui#> .
+@prefix schema: <http://schema.org/> .
+
+<>
+  a ui:Plugin ;
+  schema:additionalType ui:Link ;
+  ui:label "Proton Calendar" ;
+  ui:icon <https://account.proton.me/assets/apple-touch-icon-1024x1024.png> ;
+  schema:url <https://calendar.proton.me/> ;
+  schema:description "Encrypted calendar from Proton." ;
+  dct:publisher "Proton" ;
+  schema:keywords "Other Services" .

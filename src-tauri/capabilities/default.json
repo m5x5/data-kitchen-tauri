@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main-local",
+  "description": "Placeholder; the main window's permissions (core window/event + all app commands from src/commands.rs) are added at run time in lib.rs, for the dev origin and for the release http://localhost:<port> origin alike.",
+  "webviews": ["main"],
+  "permissions": ["core:event:default"]
+}

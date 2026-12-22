@@ -1,0 +1,42 @@
+{
+  "name": "data-kitchen-tauri",
+  "private": true,
+  "version": "2.1.0",
+  "type": "module",
+  "description": "Data Kitchen: the SolidOS databrowser as a small native desktop app (Tauri v2)",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "@tauri-apps/api": "^2.13.0",
+    "annotate-widget": "link:../annotate-widget",
+    "d3-force": "^3.0.1",
+    "dompurify": "^3.5.2",
+    "lucide-preact": "^1.94.0",
+    "marked": "^18.4.2",
+    "mashlib": "3.1.2",
+    "mermaid": "^13.0.0",
+    "oxigraph": "^0.5.14",
+    "preact": "^10.29.8",
+    "rdf-validate-shacl": "^0.7.0",
+    "zeroth-pod": "link:../zeroth-pod"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/d3-force": "^3.0.10",
+    "@types/node": "^26.6.12",
+    "jsdom": "^31.3.0",
+    "rdflib": "2.4.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

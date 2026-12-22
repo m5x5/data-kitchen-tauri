@@ -1,0 +1,75 @@
+{
+ "name": "62-archive-real-by-hand",
+ "timeoutSeconds": 900,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "setConfig",
+   "patch": {
+    "issuers": [
+     {
+      "name": "Test provider",
+      "uri": "{{IDP}}"
+     }
+    ],
+    "lastIssuer": "{{IDP}}",
+    "restoreTabs": false,
+    "home": "kitchen:start"
+   }
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.guarded()",
+   "note": "port 47800 is closed for this run, and attempts are noticed"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.login('{{OTHER_WEBID}}', 'other')",
+   "note": "second test account, to see who can read the copies"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.login('{{TEST_WEBID}}')",
+   "note": "remembered login at the local test provider"
+  },
+  {
+   "do": "eval",
+   "js": "dk.accounts.setActive('{{TEST_WEBID}}'); return dk.accounts.active().webId"
+  },
+  {
+   "do": "expectLoggedIn",
+   "webId": "{{TEST_WEBID}}"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.realProof('{{ARCHIVE}}')",
+   "note": "the real Pod Archive proves itself"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.handSetup('{{POD}}', '{{OTHER_WEBID}}')",
+   "note": "two folders, with rules"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.noOtherLogin('{{IDP}}')",
+   "note": "Pod Archive Test is not logged in to another pod"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.handOut('{{POD}}')",
+   "note": "by hand: private onto Pod Archive Test"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.handBack('{{POD}}')",
+   "note": "by hand: private from Pod Archive Test onto target"
+  }
+ ]
+}

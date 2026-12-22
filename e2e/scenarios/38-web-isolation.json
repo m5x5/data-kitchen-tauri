@@ -1,0 +1,171 @@
+{
+  "name": "38-web-isolation",
+  "timeoutSeconds": 600,
+  "steps": [
+    {
+      "do": "podRunning"
+    },
+    {
+      "do": "eval",
+      "js": "document.cookie = 'dk-e2e-secret=1; path=/'; localStorage.setItem('dk-e2e-secret', '1'); return document.cookie.includes('dk-e2e-secret')",
+      "expect": true,
+      "note": "something of the app that pages must not see"
+    },
+    {
+      "do": "newTab",
+      "uri": "kitchen:web?url={{WEBENC}}%2Fprobe"
+    },
+    {
+      "do": "eval",
+      "js": "const inv = window.__TAURI_INTERNALS__.invoke; const W = '{{WEB}}'; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f + ' ' + JSON.stringify(await st())); await sleep(100) } }; const get = async (p) => (await fetch(W + p)).json(); const id = dk.tabs.current.id; const st = () => inv('web_state', { id }); const go = (url) => inv('web_nav', { id, action: 'go', url }); const enc = encodeURIComponent; const C = 'http://127.0.0.1:' + (await get('/canary')); const probe = async (at) => { const s = await until(async () => { const s = await st(); return s?.title?.startsWith('{\"at\":\"' + at) && s }, 100000); return JSON.parse(s.title) }; const bad = (r) => r.tried > 50 ? r.open : ['only ' + r.tried + ' attempts']; const r = await probe('http:'); return [bad(r), r.ownSite, r.tauri, r.handlers, r.cookie, r.storage, await get('/log')]",
+      "expect": [
+        [],
+        "ok",
+        "undefined,undefined,undefined",
+        "undefined",
+        "",
+        null,
+        []
+      ],
+      "note": "http page: nothing reaches this Mac, no app commands, no app storage"
+    },
+    {
+      "do": "eval",
+      "js": "const inv = window.__TAURI_INTERNALS__.invoke; const W = '{{WEB}}'; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f + ' ' + JSON.stringify(await st())); await sleep(100) } }; const get = async (p) => (await fetch(W + p)).json(); const id = dk.tabs.current.id; const st = () => inv('web_state', { id }); const go = (url) => inv('web_nav', { id, action: 'go', url }); const enc = encodeURIComponent; const C = 'http://127.0.0.1:' + (await get('/canary')); const probe = async (at) => { const s = await until(async () => { const s = await st(); return s?.title?.startsWith('{\"at\":\"' + at) && s }, 100000); return JSON.parse(s.title) }; const bad = (r) => r.tried > 50 ? r.open : ['only ' + r.tried + ' attempts']; await until(() => /tried to reach/.test(document.body.textContent)); return ['localhost', '127.0.0.1'].includes((await st()).blocked)",
+      "expect": true,
+      "note": "the tab says that something was blocked"
+    },
+    {
+      "do": "screenshot",
+      "name": "38-blocked",
+      "wait": 600
+    },
+    {
+      "do": "eval",
+      "js": "const inv = window.__TAURI_INTERNALS__.invoke; const W = '{{WEB}}'; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f + ' ' + JSON.stringify(await st())); await sleep(100) } }; const get = async (p) => (await fetch(W + p)).json(); const id = dk.tabs.current.id; const st = () => inv('web_state', { id }); const go = (url) => inv('web_nav', { id, action: 'go', url }); const enc = encodeURIComponent; const C = 'http://127.0.0.1:' + (await get('/canary')); const probe = async (at) => { const s = await until(async () => { const s = await st(); return s?.title?.startsWith('{\"at\":\"' + at) && s }, 100000); return JSON.parse(s.title) }; const bad = (r) => r.tried > 50 ? r.open : ['only ' + r.tried + ' attempts']; await inv('e2e_web_simulate', { id, url: 'https://site.example/probe', html: await get('/probe-html') }); await until(async () => (await st()).url === 'https://site.example/probe'); const r = await probe('https:'); return [bad(r), r.tauri, r.handlers, r.storage, await get('/log')]",
+      "expect": [
+        [],
+        "undefined,undefined,undefined",
+        "undefined",
+        null,
+        []
+      ],
+      "note": "https page: the same"
+    },
+    {
+      "do": "eval",
+      "js": "const inv = window.__TAURI_INTERNALS__.invoke; const W = '{{WEB}}'; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f + ' ' + JSON.stringify(await st())); await sleep(100) } }; const get = async (p) => (await fetch(W + p)).json(); const id = dk.tabs.current.id; const st = () => inv('web_state', { id }); const go = (url) => inv('web_nav', { id, action: 'go', url }); const enc = encodeURIComponent; const C = 'http://127.0.0.1:' + (await get('/canary')); const probe = async (at) => { const s = await until(async () => { const s = await st(); return s?.title?.startsWith('{\"at\":\"' + at) && s }, 100000); return JSON.parse(s.title) }; const bad = (r) => r.tried > 50 ? r.open : ['only ' + r.tried + ' attempts']; await go(W + '/one'); await until(async () => (await st()).title === 'Page one'); const s = await st(); return [s.url, s.blocked, s.error]",
+      "expect": [
+        "{{WEB}}/one",
+        null,
+        null
+      ],
+      "note": "an ordinary page opens as usual"
+    },
+    {
+      "do": "eval",
+      "js": "const inv = window.__TAURI_INTERNALS__.invoke; const W = '{{WEB}}'; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f + ' ' + JSON.stringify(await st())); await sleep(100) } }; const get = async (p) => (await fetch(W + p)).json(); const id = dk.tabs.current.id; const st = () => inv('web_state', { id }); const go = (url) => inv('web_nav', { id, action: 'go', url }); const enc = encodeURIComponent; const C = 'http://127.0.0.1:' + (await get('/canary')); const probe = async (at) => { const s = await until(async () => { const s = await st(); return s?.title?.startsWith('{\"at\":\"' + at) && s }, 100000); return JSON.parse(s.title) }; const bad = (r) => r.tried > 50 ? r.open : ['only ' + r.tried + ' attempts']; const out = []; for (const by of ['script', 'form', 'window']) { await go(W + '/jump?by=' + by + '&to=' + enc(C + '/jump-' + by)); await until(async () => (await st()).title === 'Still here localhost ' + by); const s = await st(); out.push([s.url.startsWith(W + '/jump?by=' + by), s.error]) } return [out, dk.tabs.tabs.length, await get('/log')]",
+      "expect": [
+        [
+          [
+            true,
+            null
+          ],
+          [
+            true,
+            null
+          ],
+          [
+            true,
+            null
+          ]
+        ],
+        2,
+        []
+      ],
+      "note": "a page cannot send its tab, a form or a new tab to a local address"
+    },
+    {
+      "do": "eval",
+      "js": "const inv = window.__TAURI_INTERNALS__.invoke; const W = '{{WEB}}'; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f + ' ' + JSON.stringify(await st())); await sleep(100) } }; const get = async (p) => (await fetch(W + p)).json(); const id = dk.tabs.current.id; const st = () => inv('web_state', { id }); const go = (url) => inv('web_nav', { id, action: 'go', url }); const enc = encodeURIComponent; const C = 'http://127.0.0.1:' + (await get('/canary')); const probe = async (at) => { const s = await until(async () => { const s = await st(); return s?.title?.startsWith('{\"at\":\"' + at) && s }, 100000); return JSON.parse(s.title) }; const bad = (r) => r.tried > 50 ? r.open : ['only ' + r.tried + ' attempts']; await go(W + '/one'); await until(async () => (await st()).title === 'Page one'); await go(W + '/r?to=' + enc(C + '/redirected')); const s = await until(async () => { const s = await st(); return s.error && s }); return [/which is on this computer or in your local network/.test(s.error), await get('/log')]",
+      "expect": [
+        true,
+        []
+      ],
+      "note": "a public address that redirects to a local one is not followed, with a reason"
+    },
+    {
+      "do": "screenshot",
+      "name": "38-redirect-refused",
+      "wait": 600
+    },
+    {
+      "do": "eval",
+      "js": "const inv = window.__TAURI_INTERNALS__.invoke; const W = '{{WEB}}'; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f + ' ' + JSON.stringify(await st())); await sleep(100) } }; const get = async (p) => (await fetch(W + p)).json(); const id = dk.tabs.current.id; const st = () => inv('web_state', { id }); const go = (url) => inv('web_nav', { id, action: 'go', url }); const enc = encodeURIComponent; const C = 'http://127.0.0.1:' + (await get('/canary')); const probe = async (at) => { const s = await until(async () => { const s = await st(); return s?.title?.startsWith('{\"at\":\"' + at) && s }, 100000); return JSON.parse(s.title) }; const bad = (r) => r.tried > 50 ? r.open : ['only ' + r.tried + ' attempts']; await go('http://127.0.0.1:' + new URL(W).port + '/local'); const s = await until(async () => { const s = await st(); return s.title.startsWith('[') && s }); const l = (await get('/log')).filter((x) => x !== 'connection'); await get('/reset'); return [JSON.parse(s.title), l.map((x) => x.replace(/:\\d+/, '')), s.error]",
+      "expect": [
+        [
+          "sent",
+          "sent",
+          "blocked",
+          "blocked"
+        ],
+        [
+          "GET 127.0.0.1 /same-host"
+        ],
+        null
+      ],
+      "note": "a local address the user opens works, and reaches only its own host"
+    },
+    {
+      "do": "eval",
+      "js": "const inv = window.__TAURI_INTERNALS__.invoke; const W = '{{WEB}}'; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f + ' ' + JSON.stringify(await st())); await sleep(100) } }; const get = async (p) => (await fetch(W + p)).json(); const id = dk.tabs.current.id; const st = () => inv('web_state', { id }); const go = (url) => inv('web_nav', { id, action: 'go', url }); const enc = encodeURIComponent; const C = 'http://127.0.0.1:' + (await get('/canary')); const probe = async (at) => { const s = await until(async () => { const s = await st(); return s?.title?.startsWith('{\"at\":\"' + at) && s }, 100000); return JSON.parse(s.title) }; const bad = (r) => r.tried > 50 ? r.open : ['only ' + r.tried + ' attempts']; await go('http://127.0.0.1:' + new URL(W).port + '/jump?to=' + enc(W + '/jump?to=' + enc(C + '/from-public'))); await until(async () => { const s = await st(); return s.url.startsWith(W) && s.title === 'Still here localhost' }); const s = await st(); return [s.blocked, await get('/log')]",
+      "expect": [
+        "127.0.0.1",
+        []
+      ],
+      "note": "a public page that follows a local one in the same tab may not go back to it"
+    },
+    {
+      "do": "eval",
+      "js": "const inv = window.__TAURI_INTERNALS__.invoke; const W = '{{WEB}}'; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f + ' ' + JSON.stringify(await st())); await sleep(100) } }; const get = async (p) => (await fetch(W + p)).json(); const id = dk.tabs.current.id; const st = () => inv('web_state', { id }); const go = (url) => inv('web_nav', { id, action: 'go', url }); const enc = encodeURIComponent; const C = 'http://127.0.0.1:' + (await get('/canary')); const probe = async (at) => { const s = await until(async () => { const s = await st(); return s?.title?.startsWith('{\"at\":\"' + at) && s }, 100000); return JSON.parse(s.title) }; const bad = (r) => r.tried > 50 ? r.open : ['only ' + r.tried + ' attempts']; await inv('web_nav', { id, action: 'back' }); return await until(async () => { const s = await st(); return s.url.startsWith('http://127.0.0.1:') && s.title.startsWith('Jumping') })",
+      "expect": true,
+      "note": "the user may"
+    },
+    {
+      "do": "eval",
+      "js": "const inv = window.__TAURI_INTERNALS__.invoke; const W = '{{WEB}}'; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f + ' ' + JSON.stringify(await st())); await sleep(100) } }; const get = async (p) => (await fetch(W + p)).json(); const id = dk.tabs.current.id; const st = () => inv('web_state', { id }); const go = (url) => inv('web_nav', { id, action: 'go', url }); const enc = encodeURIComponent; const C = 'http://127.0.0.1:' + (await get('/canary')); const probe = async (at) => { const s = await until(async () => { const s = await st(); return s?.title?.startsWith('{\"at\":\"' + at) && s }, 100000); return JSON.parse(s.title) }; const bad = (r) => r.tried > 50 ? r.open : ['only ' + r.tried + ' attempts']; await go(C + '/typed'); await until(async () => (await st()).title === 'Local site'); await get('/reset'); return true",
+      "expect": true,
+      "note": "typing the refused address opens it"
+    },
+    {
+      "do": "eval",
+      "js": "const inv = window.__TAURI_INTERNALS__.invoke; const W = '{{WEB}}'; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f + ' ' + JSON.stringify(await st())); await sleep(100) } }; const get = async (p) => (await fetch(W + p)).json(); const id = dk.tabs.current.id; const st = () => inv('web_state', { id }); const go = (url) => inv('web_nav', { id, action: 'go', url }); const enc = encodeURIComponent; const C = 'http://127.0.0.1:' + (await get('/canary')); const probe = async (at) => { const s = await until(async () => { const s = await st(); return s?.title?.startsWith('{\"at\":\"' + at) && s }, 100000); return JSON.parse(s.title) }; const bad = (r) => r.tried > 50 ? r.open : ['only ' + r.tried + ' attempts']; const g = await inv('window_geometry'); await inv('set_zoom', { factor: 1 }); await inv('accounts_list'); return [g.width > 100, (await inv('pod_status')).state, (await inv('app_info')).e2e]",
+      "expect": [
+        true,
+        "running",
+        true
+      ],
+      "note": "the app's own commands work while a web page is open"
+    },
+    {
+      "do": "eval",
+      "js": "const inv = window.__TAURI_INTERNALS__.invoke; const W = '{{WEB}}'; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f + ' ' + JSON.stringify(await st())); await sleep(100) } }; const get = async (p) => (await fetch(W + p)).json(); const id = dk.tabs.current.id; const st = () => inv('web_state', { id }); const go = (url) => inv('web_nav', { id, action: 'go', url }); const enc = encodeURIComponent; const C = 'http://127.0.0.1:' + (await get('/canary')); const probe = async (at) => { const s = await until(async () => { const s = await st(); return s?.title?.startsWith('{\"at\":\"' + at) && s }, 100000); return JSON.parse(s.title) }; const bad = (r) => r.tried > 50 ? r.open : ['only ' + r.tried + ' attempts']; dk.store.setUi({ loginOpen: true }); await sleep(500); const open = !!document.querySelector('[role=\"dialog\"]'); return open",
+      "expect": true,
+      "note": "a dialog over the page"
+    },
+    {
+      "do": "screenshot",
+      "name": "38-dialog",
+      "wait": 700
+    },
+    {
+      "do": "closeOverlays"
+    },
+    {
+      "do": "eval",
+      "js": "const inv = window.__TAURI_INTERNALS__.invoke; const W = '{{WEB}}'; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f + ' ' + JSON.stringify(await st())); await sleep(100) } }; const get = async (p) => (await fetch(W + p)).json(); const id = dk.tabs.current.id; const st = () => inv('web_state', { id }); const go = (url) => inv('web_nav', { id, action: 'go', url }); const enc = encodeURIComponent; const C = 'http://127.0.0.1:' + (await get('/canary')); const probe = async (at) => { const s = await until(async () => { const s = await st(); return s?.title?.startsWith('{\"at\":\"' + at) && s }, 100000); return JSON.parse(s.title) }; const bad = (r) => r.tried > 50 ? r.open : ['only ' + r.tried + ' attempts']; const n = dk.tabs.current.id; dk.tabs.close(1); await sleep(500); const s = await inv('web_state', { id: n }); await inv('web_clear_data'); return s",
+      "expect": null,
+      "note": "closing the tab closes the page; website data can be deleted"
+    }
+  ]
+}

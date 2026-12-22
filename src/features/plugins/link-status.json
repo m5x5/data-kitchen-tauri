@@ -1,0 +1,291 @@
+{
+ "checked": "2026-12-21",
+ "links": {
+  "http://easyrdf.org/converter": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://www.easyrdf.org/converter"
+  },
+  "https://ai.privatedatapod.com/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://app.element.io/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://app.standardnotes.com/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://app.tuta.com/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://atomgraph.github.io/SPARQL-Playground/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://billipod.solidcommunity.au": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://billipod.solidcommunity.au/"
+  },
+  "https://browser.pod-os.org/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://bsky.app/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://calendar.proton.me/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://chat.solidproject.org/": {
+   "state": "dead",
+   "status": 0,
+   "error": "ENOTFOUND"
+  },
+  "https://cryptpad.fr/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://drive.privatedatapod.com/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://drive.proton.me/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://duck.ai": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://duck.ai/"
+  },
+  "https://filemanager.solid-experiments.org/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://filepod.solidcommunity.au": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://filepod.solidcommunity.au/"
+  },
+  "https://focus.noeldemartin.com/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://forum.solidproject.org/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://geopod.solidcommunity.au": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://geopod.solidcommunity.au/"
+  },
+  "https://healthpod.solidcommunity.au": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://healthpod.solidcommunity.au/"
+  },
+  "https://hello.0data.app/solid/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://homevault.apps.privatedatapod.com/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://huggingface.co/chat/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://innerpod.solidcommunity.au": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://innerpod.solidcommunity.au/"
+  },
+  "https://json-ld.github.io/json-ld.org/playground/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://keypod.solidcommunity.au": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://keypod.solidcommunity.au/"
+  },
+  "https://konapod.solidcommunity.au": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://konapod.solidcommunity.au/"
+  },
+  "https://lemmy.world/": {
+   "state": "restricted",
+   "status": 403
+  },
+  "https://libretranslate.com/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://mail.proton.me/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://mastodon.social/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://mastopod.com/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://matrix.to/#/#solid-practitioners:matrix.org": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://matrix.to/"
+  },
+  "https://moviestar.solidcommunity.au": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://moviestar.solidcommunity.au/"
+  },
+  "https://msfatigue.solidcommunity.au": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://msfatigue.solidcommunity.au/"
+  },
+  "https://mutual-aid.app/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://mypod.store/": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://app.mypod.store/"
+  },
+  "https://noeldemartin.github.io/media-kraken/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://notepod.solidcommunity.au": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://notepod.solidcommunity.au/"
+  },
+  "https://otto-aa.github.io/solid-filemanager/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://oxfordhcc.github.io/solid-media/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://penny.vincenttunru.com/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://pixelfed.social/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://podcal.eu": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://podcal.eu/"
+  },
+  "https://podpro.dev/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://resume.privatedatapod.com/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://rolopod.solidcommunity.au": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://rolopod.solidcommunity.au/"
+  },
+  "https://scenaristeur.github.io/booklice/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://searx.be/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://securedialog.solidcommunity.au": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://securedialog.solidcommunity.au/"
+  },
+  "https://sepiasearch.org/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://shacl.org/playground/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://solidos.github.io/mashlib/dist/browse.html": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://solidproject.org": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://solidproject.org/"
+  },
+  "https://solidproject.org/FAQ": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://solidproject.org/faq"
+  },
+  "https://solidproject.solidcommunity.net/catalog/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://solidproject.solidcommunity.net/glossary": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://timbl.solidcommunity.net/2023/03%20EWADA/TAGExplainerforSolid.html": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://tired.bike/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://todopod.solidcommunity.au": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://todopod.solidcommunity.au/"
+  },
+  "https://umai.noeldemartin.com": {
+   "state": "ok",
+   "status": 200,
+   "finalUrl": "https://umai.noeldemartin.com/"
+  },
+  "https://vimeo.com/solidworld": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://vitalstats.apps.privatedatapod.com/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://welcometomyplace.org/": {
+   "state": "ok",
+   "status": 200
+  },
+  "https://www.openstreetmap.org/": {
+   "state": "ok",
+   "status": 200
+  }
+ }
+}

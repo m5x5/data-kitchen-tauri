@@ -1,0 +1,155 @@
+/*
+ * Data Kitchen chrome — Tailwind CSS v4.
+ *
+ * Layer order (lowest first). mashlib's stylesheet and the dark theme for it are imported into
+ * their own layers from index.html / here, so that our layered utilities win over mashlib's global
+ * element rules (e.g. `button { min-height: 44px }`), while nothing of ours reaches SolidOS content:
+ * Tailwind's preflight is NOT included. Our own elements get a scoped reset under `.dk-ui` instead.
+ */
+@layer mashlib, mashlib-theme, theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import './mashlib-dark.css' layer(mashlib-theme);
+
+@source '../src';
+@source '../index.html';
+
+/* Design tokens (shadcn zinc + violet accent). Light and dark follow the system appearance, which
+   the app sets per window (Settings → Appearance). */
+:root {
+  --dk-bg: #ffffff;
+  --dk-chrome: #f4f4f5;
+  --dk-chrome-2: #fafafa;
+  --dk-fg: #18181b;
+  --dk-muted: #71717a;
+  --dk-border: #e4e4e7;
+  --dk-input: #ffffff;
+  --dk-hover: rgba(24, 24, 27, 0.06);
+  --dk-active: rgba(24, 24, 27, 0.1);
+  --dk-accent: #6d28d9;
+  --dk-accent-fg: #ffffff;
+  --dk-accent-soft: #ede9fe;
+  --dk-ok: #16a34a;
+  --dk-warn: #d97706;
+  --dk-bad: #dc2626;
+  --dk-ring: rgba(109, 40, 217, 0.35);
+  --dk-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.08);
+  --dk-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+  --dk-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --dk-bg: #1c1c1f;
+    --dk-chrome: #232327;
+    --dk-chrome-2: #26262a;
+    --dk-fg: #f4f4f5;
+    --dk-muted: #a1a1aa;
+    --dk-border: #34343a;
+    --dk-input: #18181b;
+    --dk-hover: rgba(255, 255, 255, 0.07);
+    --dk-active: rgba(255, 255, 255, 0.12);
+    --dk-accent: #a78bfa;
+    --dk-accent-fg: #18181b;
+    --dk-accent-soft: rgba(167, 139, 250, 0.16);
+    --dk-ring: rgba(167, 139, 250, 0.45);
+    --dk-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+  }
+}
+
+/* Only our tokens: no default palette, so every colour in the chrome comes from the theme above. */
+@theme inline {
+  --color-*: initial;
+  --color-white: #fff;
+  --color-black: #000;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: var(--dk-bg);
+  --color-chrome: var(--dk-chrome);
+  --color-chrome-2: var(--dk-chrome-2);
+  --color-fg: var(--dk-fg);
+  --color-muted: var(--dk-muted);
+  --color-border: var(--dk-border);
+  --color-input: var(--dk-input);
+  --color-hover: var(--dk-hover);
+  --color-active: var(--dk-active);
+  --color-accent: var(--dk-accent);
+  --color-accent-fg: var(--dk-accent-fg);
+  --color-accent-soft: var(--dk-accent-soft);
+  --color-ok: var(--dk-ok);
+  --color-warn: var(--dk-warn);
+  --color-bad: var(--dk-bad);
+  --color-ring: var(--dk-ring);
+  --font-sans: var(--dk-font);
+  --font-mono: var(--dk-mono);
+  --shadow-pop: var(--dk-shadow);
+  --animate-pulse-dot: dk-pulse 1s infinite;
+  --text-2xs: 10.5px;
+  --text-xs: 11.5px;
+  --text-sm: 12.5px;
+  --text-base: 13px;
+}
+
+@keyframes dk-pulse {
+  50% { opacity: 0.4; }
+}
+
+@layer base {
+  /* Page skeleton: chrome on top, SolidOS content below (one scroll container per tab). */
+  html, body { height: 100%; }
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--dk-bg);
+    color: var(--dk-fg);
+    font-family: var(--dk-font);
+    -webkit-font-smoothing: antialiased;
+  }
+  #dk-chrome { flex: none; position: relative; z-index: 20; user-select: none; -webkit-user-select: none; }
+  /* An open menu or dialog of the toolbar covers SolidOS's sticky headers (z-index 100 and up). */
+  #dk-chrome:has([role='dialog']) { z-index: 1500; }
+  #dk-provider { flex: 1; position: relative; display: block; min-height: 0; }
+  #MainContent.dk-content { position: absolute; inset: 0; margin: 0 !important; padding: 0 !important; max-width: none !important; outline: none; background: var(--dk-bg); }
+  .dk-tab-view { position: absolute; inset: 0; overflow: auto; padding: 8px 20px 40px; box-sizing: border-box; }
+  .dk-tab-view[hidden] { display: none; }
+  .dk-tab-view .outline-view { margin: 0 !important; }
+  html[data-theme='dark'] .dk-tab-view { color: var(--color-text, #e0e0e0); }
+  .dk-outline { width: 100%; }
+  .dk-page-slot:empty, .dk-banner-slot:empty { display: none; }
+
+  /* Scoped preflight: only inside our own UI roots (`.dk-ui`), never in SolidOS content. */
+  :where(.dk-ui) { font: 13px/1.4 var(--dk-font); color: var(--dk-fg); }
+  :where(.dk-ui, .dk-ui *, .dk-ui ::before, .dk-ui ::after) { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid var(--dk-border); }
+  :where(.dk-ui) :where(button, input, textarea, select) {
+    font: inherit; color: inherit; background: transparent; letter-spacing: inherit;
+    min-height: 0; min-width: 0; border-radius: 0; transition: none; cursor: default; position: static; font-weight: inherit;
+  }
+  :where(.dk-ui) :where(input, textarea) { -webkit-user-select: text; user-select: text; }
+  :where(.dk-ui) :where(h1, h2, h3, h4) { font-size: inherit; font-weight: inherit; }
+  :where(.dk-ui) :where(ul, ol) { list-style: none; }
+  :where(.dk-ui) :where(a) { color: var(--dk-accent); text-decoration: inherit; }
+  :where(.dk-ui) :where(table) { border-collapse: collapse; }
+  :where(.dk-ui) :where(table, thead, tbody, tr, th, td) { background: transparent; color: inherit; font: inherit; }
+  :where(.dk-ui) :where(svg) { display: inline-block; vertical-align: middle; flex: none; }
+  :where(.dk-ui) :where(code, pre) { font-family: var(--dk-mono); }
+  :where(.dk-ui) :where(button:focus-visible, [role='tab']:focus-visible, a:focus-visible) { outline: 2px solid var(--dk-ring); outline-offset: 1px; }
+  :where(.dk-ui) :where([hidden]) { display: none; }
+}
+
+@layer components {
+  /* Prose inside internal pages (Help, About): plain HTML, styled once here. */
+  .dk-prose p { margin: 0 0 10px; }
+  .dk-prose code { font-size: 12.5px; background: var(--dk-chrome); padding: 1px 5px; border-radius: 4px; }
+}
+
+@utility spin {
+  animation: dk-spin 0.9s linear infinite;
+}
+@keyframes dk-spin {
+  to { transform: rotate(360deg); }
+}

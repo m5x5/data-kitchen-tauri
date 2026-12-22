@@ -1,0 +1,141 @@
+{
+ "name": "35-editors",
+ "timeoutSeconds": 240,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "login"
+  },
+  {
+   "do": "expectLoggedIn",
+   "webId": "{{TEST_WEBID}}"
+  },
+  {
+   "do": "fetch",
+   "method": "PUT",
+   "url": "./public/edit-me.md",
+   "contentType": "text/markdown",
+   "body": "# Edit me\n",
+   "expect": [
+    200,
+    201,
+    204,
+    205
+   ]
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:settings"
+  },
+  {
+   "do": "eval",
+   "js": "const inv = window.__TAURI_INTERNALS__.invoke; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const q = (s) => document.querySelector(s); const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }; const menu = async (el) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, clientX: b.left + 8, clientY: b.top + 6 })); await sleep(60); return [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.dataset.action) }; q('#dk-editor-add').click(); await until(() => /DkTestEditor\\.app/.test(q('#editors').textContent)); q('#editors').scrollIntoView({ block: 'center' }); return (await inv('editors_list')).map((e) => e.name)",
+   "expect": [
+    "DkTestEditor"
+   ],
+   "note": "choose an app"
+  },
+  {
+   "do": "screenshot",
+   "name": "35-editor-settings",
+   "wait": 700
+  },
+  {
+   "do": "navigate",
+   "uri": "./public/edit-me.md"
+  },
+  {
+   "do": "eval",
+   "js": "const inv = window.__TAURI_INTERNALS__.invoke; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const q = (s) => document.querySelector(s); const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }; const menu = async (el) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, clientX: b.left + 8, clientY: b.top + 6 })); await sleep(60); return [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.dataset.action) }; const ids = await menu(q('#MainContent')); if (!ids.includes('edit:0')) throw new Error(ids.join()); return q('[data-action=\"edit:0\"]').textContent",
+   "expect": "Edit with DkTestEditor"
+  },
+  {
+   "do": "screenshot",
+   "name": "35-edit-with",
+   "wait": 700
+  },
+  {
+   "do": "eval",
+   "js": "const inv = window.__TAURI_INTERNALS__.invoke; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const q = (s) => document.querySelector(s); const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }; const menu = async (el) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, clientX: b.left + 8, clientY: b.top + 6 })); await sleep(60); return [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.dataset.action) }; const body = async (u) => (await dk.routedFetch(u, { cache: 'no-store' })).text(); q('[data-action=\"edit:0\"]').click(); await until(async () => /edited 1/.test(await body('{{POD}}public/edit-me.md')), 30000); return await body('{{POD}}public/edit-me.md')",
+   "expect": "# Edit me\nedited 1\n",
+   "note": "opened in the app, saved there, uploaded"
+  },
+  {
+   "do": "eval",
+   "js": "const inv = window.__TAURI_INTERNALS__.invoke; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const q = (s) => document.querySelector(s); const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }; const menu = async (el) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, clientX: b.left + 8, clientY: b.top + 6 })); await sleep(60); return [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.dataset.action) }; await sleep(700); const e = (await inv('edit_list'))[0]; return [e.changed, e.uri]",
+   "expect": [
+    false,
+    "{{POD}}public/edit-me.md"
+   ]
+  },
+  {
+   "do": "eval",
+   "note": "ETag before the pod restart",
+   "js": "const r = await dk.routedFetch('{{POD}}public/edit-me.md', { method: 'HEAD', cache: 'no-store' }); window.__dkEtagBefore = r.headers.get('etag'); return window.__dkEtagBefore"
+  },
+  {
+   "do": "podRestart",
+   "note": "the embedded pod gives the same content a new ETag after a restart"
+  },
+  {
+   "do": "eval",
+   "note": "saved again after the restart: no false conflict, the server has the new content",
+   "js": "const inv = window.__TAURI_INTERNALS__.invoke; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const q = (s) => document.querySelector(s); const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }; const menu = async (el) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, clientX: b.left + 8, clientY: b.top + 6 })); await sleep(60); return [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.dataset.action) }; const restarted = (await dk.routedFetch('{{POD}}public/edit-me.md', { method: 'HEAD', cache: 'no-store' })).headers.get('etag'); const body = async (u) => (await dk.routedFetch(u, { cache: 'no-store' })).text(); const id = (await inv('edit_list'))[0].id; await inv('edit_launch', { id }); await until(async () => /edited 2/.test(await body('{{POD}}public/edit-me.md')) || q('#dk-edit-conflict'), 30000); await sleep(1500); if (q('#dk-edit-conflict')) throw new Error('false conflict after the pod restart'); const b = await body('{{POD}}public/edit-me.md'); if (!/edited 2/.test(b)) throw new Error('new content not on the server: ' + b.slice(0, 200)); const after = (await dk.routedFetch('{{POD}}public/edit-me.md', { method: 'HEAD', cache: 'no-store' })).headers.get('etag'); return JSON.stringify({ etagBefore: window.__dkEtagBefore, etagAfterRestart: restarted, etagChangedByRestart: restarted !== window.__dkEtagBefore, etagAfterRestartAndSave: after, body: b.slice(-40) })"
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:editors"
+  },
+  {
+   "do": "screenshot",
+   "name": "35-external-edits",
+   "wait": 700
+  },
+  {
+   "do": "fetch",
+   "method": "PUT",
+   "url": "./public/edit-me.md",
+   "contentType": "text/markdown",
+   "body": "# Edit me\nsomebody else was here\n",
+   "expect": [
+    200,
+    201,
+    204,
+    205
+   ]
+  },
+  {
+   "do": "eval",
+   "js": "const inv = window.__TAURI_INTERNALS__.invoke; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const q = (s) => document.querySelector(s); const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }; const menu = async (el) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, clientX: b.left + 8, clientY: b.top + 6 })); await sleep(60); return [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.dataset.action) }; const body = async (u) => (await dk.routedFetch(u, { cache: 'no-store' })).text(); const id = (await inv('edit_list'))[0].id; await inv('edit_launch', { id }); await until(() => q('#dk-edit-conflict'), 30000); return await body('{{POD}}public/edit-me.md')",
+   "expect": "# Edit me\nsomebody else was here\n",
+   "note": "changed on the server: nothing overwritten, conflict shown"
+  },
+  {
+   "do": "screenshot",
+   "name": "35-conflict",
+   "wait": 700
+  },
+  {
+   "do": "eval",
+   "js": "const inv = window.__TAURI_INTERNALS__.invoke; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const q = (s) => document.querySelector(s); const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }; const menu = async (el) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, clientX: b.left + 8, clientY: b.top + 6 })); await sleep(60); return [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.dataset.action) }; const body = async (u) => (await dk.routedFetch(u, { cache: 'no-store' })).text(); q('[data-act=\"copy\"]').click(); await until(() => !q('#dk-edit-conflict')); return [await body('{{POD}}public/edit-me.md'), await body('{{POD}}public/edit-me%20%28my%20changes%29.md')]",
+   "expect": [
+    "# Edit me\nsomebody else was here\n",
+    "# Edit me\nedited 1\nedited 2\nedited 3\n"
+   ],
+   "note": "save mine as a copy"
+  },
+  {
+   "do": "eval",
+   "js": "const inv = window.__TAURI_INTERNALS__.invoke; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const q = (s) => document.querySelector(s); const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }; const menu = async (el) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, clientX: b.left + 8, clientY: b.top + 6 })); await sleep(60); return [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.dataset.action) }; const id = (await inv('edit_list'))[0].id; await inv('edit_close', { id, discard: false }); return (await inv('edit_list')).length",
+   "expect": 0
+  },
+  {
+   "do": "eval",
+   "js": "const inv = window.__TAURI_INTERNALS__.invoke; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const q = (s) => document.querySelector(s); const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }; const menu = async (el) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, clientX: b.left + 8, clientY: b.top + 6 })); await sleep(60); return [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.dataset.action) }; try { await inv('edit_open', { uri: 'http://x/a', name: 'a', editor: '/System/Applications/Calculator.app', contentType: 'text/plain', etag: null, dataBase64: '' }); return 'opened' } catch (e) { return 'refused' }",
+   "expect": "refused",
+   "note": "only chosen programs start"
+  }
+ ]
+}

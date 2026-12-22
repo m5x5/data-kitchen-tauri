@@ -1,0 +1,193 @@
+{
+ "name": "71-dashboard",
+ "timeoutSeconds": 420,
+ "steps": [
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:weather"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nawait until(()=>$('.dk-place input'),'place field');if($('.dk-temp'))throw new Error('a place is preset');type($('.dk-place input'),'Reykjavik');await sleep(80);$('.dk-place form').requestSubmit();(await until(()=>$('.dk-place-hit'),'places')).click();const t=await until(()=>$('.dk-temp')?.textContent,'forecast');return $('#dk-weather h2').textContent+' '+t",
+   "note": "no preset place; forecast for a typed one"
+  },
+  {
+   "do": "screenshot",
+   "name": "weather-light",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "weather-dark",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:clock"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\ntype(await until(()=>$('[role=search] input'),'field'),'tokyo');(await until(()=>$('.dk-zone-hit'),'zone')).click();await until(()=>$('#dk-clock').textContent.includes('UTC+9'),'Tokyo');const a=$('.dk-time').textContent;await sleep(1200);if($('.dk-time').textContent===a)throw new Error('clock stands still');return a",
+   "note": "clock runs, zone added"
+  },
+  {
+   "do": "screenshot",
+   "name": "clock-light",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "clock-dark",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:calendar"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nawait until(()=>$$('.dk-month-grid button').length===42,'grid');await until(()=>!$('#dk-calendar header [data-busy]'),'loaded');await until(()=>$('.dk-event')||$('section[aria-label=Events] [role=alert]')||/No more events/.test($('section[aria-label=Events]').textContent),'events');return $('.dk-month').textContent+': '+$$('.dk-event').length+' events listed; errors: '+$$('section[aria-label=Events] [role=alert]').map(x=>x.textContent).join(' | ')",
+   "note": "public calendars"
+  },
+  {
+   "do": "screenshot",
+   "name": "calendar-light",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "calendar-dark",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:search"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nconst n=await until(()=>$$('.dk-engines li').length,'engines');return n",
+   "note": "original search engines",
+   "expect": 9
+  },
+  {
+   "do": "screenshot",
+   "name": "search-light",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "search-dark",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nconst n=dk.tabs.tabs.length;const f=$('#dk-search [role=search]');type(f.querySelector('input'),'solid project');await sleep(80);f.requestSubmit();await sleep(1500);const u=dk.tabs.current.history.current;const ok=dk.tabs.tabs.length===n+1&&u==='kitchen:web?url='+encodeURIComponent('https://duckduckgo.com/?q=solid%20project');dk.tabs.close(dk.tabs.active);if(!ok)throw new Error(u);await sleep(300);return u",
+   "note": "search opens in a separate web tab"
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:news"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nconst t=await until(()=>$$('.dk-topics [role=option]').length,'topics');await pick('.dk-topics','Sci');await pick('.dk-sources','Ars Technica');const n=await until(()=>$$('.dk-story').length,'stories');$('.dk-story').click();await until(()=>$('.dk-article')?.textContent.length>400,'article');const bad=$$('.dk-article script,.dk-article iframe,.dk-article [style],.dk-article [class],.dk-article [id],.dk-article svg').length;return `${t} topics, ${n} stories, article ${$('.dk-article').textContent.length} characters, forbidden elements: ${bad}`",
+   "note": "topic → source → story → reader"
+  },
+  {
+   "do": "screenshot",
+   "name": "news-light",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "news-dark",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\n$('.dk-edit-feeds').click();await until(()=>document.querySelector('#dk-feed-editor'),'editor');return document.querySelectorAll('#dk-feed-editor select').length+' selects'",
+   "note": "feed editor"
+  },
+  {
+   "do": "screenshot",
+   "name": "news-editor-light",
+   "wait": 900
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\ndocument.querySelector('#dk-feed-editor [aria-label=\"Close\"], #dk-feed-editor header button').click();await sleep(200);await pick('.dk-sources','All sources');await until(()=>!$('section[aria-label=Stories] [data-busy]'),'all feeds',90000);return $$('.dk-story').length+' stories; failed: '+$$('section[aria-label=Stories] [role=alert]').map(x=>x.textContent).join(' | ')",
+   "note": "all sources of a topic"
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:home"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nawait until(()=>$('.dk-home-time'),'clock');await until(()=>$$('.dk-story').length>3,'news');await until(()=>/Reykjav/.test($('#dk-home').textContent)&&/°/.test($('#dk-home').textContent),'weather');return $$('#dk-home section[aria-label]').map(s=>s.getAttribute('aria-label')).join(', ')",
+   "note": "dashboard"
+  },
+  {
+   "do": "screenshot",
+   "name": "home-light",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "home-dark",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  }
+ ]
+}

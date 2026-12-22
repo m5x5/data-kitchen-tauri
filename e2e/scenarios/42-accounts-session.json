@@ -1,0 +1,180 @@
+{
+  "name": "42-accounts-session",
+  "timeoutSeconds": 240,
+  "steps": [
+    {
+      "do": "podRunning"
+    },
+    {
+      "do": "navigate",
+      "uri": "kitchen:accounts"
+    },
+    {
+      "do": "click",
+      "selector": ".dk-add-account"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const invoke=window.__TAURI_INTERNALS__.invoke; await until(()=>document.querySelector('#dk-remember-password'),'form'); await invoke('e2e_fill_account',{who:'other',email:'#dk-remember-email',password:'#dk-remember-password'}); await until(()=>document.querySelector('#dk-remember-password').value.length>8,'typed'); return 'typed'",
+      "note": "type the credentials of account 'test'"
+    },
+    {
+      "do": "click",
+      "selector": "#dk-remember-submit"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const want=[\"{{OTHER_WEBID}}\"]; await until(()=>want.every(w=>dk.accounts.get(w)?.status==='ready'),'logins '+JSON.stringify(dk.accounts.list())); return dk.accounts.list().map(a=>a.webId+' '+a.status+(a.rememberedId?' remembered':'')+(a.session?' session':'')).join(' | ')",
+      "note": "second account remembered"
+    },
+    {
+      "do": "login",
+      "note": "normal login of the first account, next to the remembered one"
+    },
+    {
+      "do": "eval",
+      "js": "return dk.store.auth",
+      "note": "state after the normal login"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const want=[\"{{TEST_WEBID}}\", \"{{OTHER_WEBID}}\"]; await until(()=>want.every(w=>dk.accounts.get(w)?.status==='ready'),'logins '+JSON.stringify(dk.accounts.list())); return dk.accounts.list().map(a=>a.webId+' '+a.status+(a.rememberedId?' remembered':'')+(a.session?' session':'')).join(' | ')",
+      "note": "both logged in at once: page session + remembered"
+    },
+    {
+      "do": "eval",
+      "js": "return [dk.accounts.get('{{TEST_WEBID}}').session, dk.accounts.get('{{TEST_WEBID}}').rememberedId, dk.accounts.active().webId, dk.store.auth.webId]",
+      "expect": [
+        true,
+        null,
+        "{{TEST_WEBID}}",
+        "{{TEST_WEBID}}"
+      ],
+      "note": "the new login is active"
+    },
+    {
+      "do": "fetch",
+      "method": "PUT",
+      "url": "{{IDP}}test/private-a.ttl",
+      "contentType": "text/turtle",
+      "body": "<#a> <http://purl.org/dc/terms/title> \"of the first account\".",
+      "expect": [
+        201,
+        204,
+        205
+      ],
+      "note": "write to the first account's pod (page session)"
+    },
+    {
+      "do": "fetch",
+      "method": "PUT",
+      "url": "{{IDP}}other/private-b.ttl",
+      "contentType": "text/turtle",
+      "body": "<#b> <http://purl.org/dc/terms/title> \"of the second account\".",
+      "expect": [
+        201,
+        204,
+        205
+      ],
+      "note": "write to the second account's pod (remembered, through Rust)"
+    },
+    {
+      "do": "click",
+      "selector": ".dk-remember-offer",
+      "note": "offer after a normal login"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const invoke=window.__TAURI_INTERNALS__.invoke; await until(()=>document.querySelector('#dk-remember-password'),'form'); await invoke('e2e_fill_account',{who:'other',email:'#dk-remember-email',password:'#dk-remember-password'}); await until(()=>document.querySelector('#dk-remember-password').value.length>8,'typed'); return 'typed'",
+      "note": "type the credentials of account 'other'"
+    },
+    {
+      "do": "click",
+      "selector": "#dk-remember-submit"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const e=await until(()=>document.querySelector('[data-testid=remember-error]'),'error'); return e.textContent.startsWith('This account is not the one of')",
+      "expect": true,
+      "note": "credentials of another account are refused for this WebID"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const invoke=window.__TAURI_INTERNALS__.invoke; await until(()=>document.querySelector('#dk-remember-password'),'form'); await invoke('e2e_fill_account',{who:'test',email:'#dk-remember-email',password:'#dk-remember-password'}); await until(()=>document.querySelector('#dk-remember-password').value.length>8,'typed'); return 'typed'",
+      "note": "type the credentials of account 'test'"
+    },
+    {
+      "do": "click",
+      "selector": "#dk-remember-submit"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};await until(()=>dk.accounts.get('{{TEST_WEBID}}')?.rememberedId,'remembered'); return true",
+      "expect": true
+    },
+    {
+      "do": "navigate",
+      "uri": "kitchen:accounts"
+    },
+    {
+      "do": "click",
+      "selector": "[data-account=\"{{OTHER_WEBID}}\"] .dk-forget"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const invoke=window.__TAURI_INTERNALS__.invoke; await until(()=>document.querySelector('#dk-forget-password'),'form'); await invoke('e2e_fill_account',{who:'other',email:'',password:'#dk-forget-password'}); await until(()=>document.querySelector('#dk-forget-password').value.length>8,'typed'); return 'typed'",
+      "note": "type the credentials of account 'other'"
+    },
+    {
+      "do": "click",
+      "selector": "#dk-forget-submit"
+    },
+    {
+      "do": "eval",
+      "js": "const t=Date.now(); while(Date.now()-t<20000){ if(!dk.accounts.get('{{OTHER_WEBID}}')?.rememberedId) return true; await new Promise(r=>setTimeout(r,100)) } return false",
+      "expect": true,
+      "note": "forgotten"
+    },
+    {
+      "do": "click",
+      "selector": "[data-account=\"{{TEST_WEBID}}\"] .dk-forget"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const invoke=window.__TAURI_INTERNALS__.invoke; await until(()=>document.querySelector('#dk-forget-password'),'form'); await invoke('e2e_fill_account',{who:'test',email:'',password:'#dk-forget-password'}); await until(()=>document.querySelector('#dk-forget-password').value.length>8,'typed'); return 'typed'",
+      "note": "type the credentials of account 'test'"
+    },
+    {
+      "do": "click",
+      "selector": "#dk-forget-submit"
+    },
+    {
+      "do": "eval",
+      "js": "const t=Date.now(); while(Date.now()-t<20000){ if(!dk.accounts.get('{{TEST_WEBID}}')?.rememberedId) return true; await new Promise(r=>setTimeout(r,100)) } return false",
+      "expect": true,
+      "note": "forgotten"
+    },
+    {
+      "do": "eval",
+      "js": "const a=dk.accounts.get('{{TEST_WEBID}}'); return [a.session,a.status,a.rememberedId]",
+      "expect": [
+        true,
+        "ready",
+        null
+      ],
+      "note": "the page session outlives forgetting the remembered login"
+    },
+    {
+      "do": "fetch",
+      "url": "{{IDP}}test/private-a.ttl",
+      "note": "and still works"
+    },
+    {
+      "do": "logout"
+    },
+    {
+      "do": "expectLoggedIn",
+      "webId": null
+    }
+  ]
+}

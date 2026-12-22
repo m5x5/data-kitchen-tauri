@@ -1,0 +1,13 @@
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix ui:   <http://www.w3.org/ns/ui#> .
+@prefix schema: <http://schema.org/> .
+
+<>
+  a ui:Plugin ;
+  schema:additionalType ui:Link ;
+  ui:label "HomeVault" ;
+  ui:icon <https://homevault.apps.privatedatapod.com/icons/apple-touch-icon.png> ;
+  schema:url <https://homevault.apps.privatedatapod.com/> ;
+  schema:description "Home inventory for insurance and household records." ;
+  dct:publisher "PrivateDataPod" ;
+  schema:keywords "Productivity" .

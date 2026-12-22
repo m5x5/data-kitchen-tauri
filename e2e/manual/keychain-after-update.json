@@ -1,0 +1,29 @@
+{
+  "name": "keychain-after-update",
+  "description": "Manual (not in the default run): after a login, the same app name runs as a re-signed build (E2E_RESIGN_BEFORE=keychain-after-update). macOS then asks before WebKit may read its keychain key, and WebKit waits for the answer with the page frozen, so the page cannot run these steps until someone answers the dialog. Nobody answers in an unattended run: the expected outcome is a timeout, plus these lines in the app log: '[loadguard] ... showing the keychain notice, not reloading' and '[loadguard] native notice is in the window', and no '[loadguard] ... retry page'. If the dialog is answered (Always Allow), the steps below run. Shows a real keychain dialog while it runs.",
+  "timeoutSeconds": 45,
+  "onSlowLogin": "stop",
+  "steps": [
+    {
+      "do": "expectSlowNotice",
+      "note": "the restore waited for macOS; the notice was shown and Stop waiting pressed"
+    },
+    {
+      "do": "expectLoggedIn",
+      "webId": null,
+      "note": "the app is usable (logged out) instead of loading forever"
+    },
+    {
+      "do": "podRunning"
+    },
+    {
+      "do": "navigate",
+      "uri": "./public/"
+    },
+    {
+      "do": "expectError",
+      "status": null,
+      "note": "browsing works after stopping the wait"
+    }
+  ]
+}

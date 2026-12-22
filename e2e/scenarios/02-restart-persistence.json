@@ -1,0 +1,98 @@
+{
+  "name": "02-restart-persistence",
+  "timeoutSeconds": 180,
+  "steps": [
+    {
+      "do": "podRunning",
+      "note": "pod restarted on the same port"
+    },
+    {
+      "do": "expectLoggedIn",
+      "webId": "{{TEST_WEBID}}",
+      "note": "session restored after an app restart (refresh token)"
+    },
+    {
+      "do": "reloadDuringRestore",
+      "slowMs": 7000,
+      "note": "reload while the silent restore is running, then a restore slower than solid-logic's 5 s limit"
+    },
+    {
+      "do": "expectLoggedIn",
+      "webId": "{{TEST_WEBID}}",
+      "note": "session still restored after the interrupted restore"
+    },
+    {
+      "do": "expectBookmark",
+      "uri": "{{POD}}public/test.ttl",
+      "note": "bookmark persisted across restart"
+    },
+    {
+      "do": "expectTabs",
+      "count": 2,
+      "note": "tabs restored"
+    },
+    {
+      "do": "expectTabTitles",
+      "note": "restored background tabs keep their titles and addresses before they are selected"
+    },
+    {
+      "do": "fetch",
+      "url": "./public/e2e-note.ttl",
+      "bodyIncludes": "patched",
+      "note": "pod data persisted across restart"
+    },
+    {
+      "do": "navigate",
+      "uri": "./settings/prefs.ttl"
+    },
+    {
+      "do": "expectError",
+      "status": null,
+      "note": "private resource loads when logged in"
+    },
+    {
+      "do": "podRestart",
+      "note": "restart from the app"
+    },
+    {
+      "do": "podRunning"
+    },
+    {
+      "do": "fetch",
+      "url": "./public/e2e-note.ttl",
+      "bodyIncludes": "patched"
+    },
+    {
+      "do": "fetch",
+      "method": "DELETE",
+      "url": "./public/e2e-note.ttl",
+      "expect": [
+        200,
+        204,
+        205
+      ],
+      "note": "clean up"
+    },
+    {
+      "do": "removeBookmark",
+      "uri": "{{POD}}public/test.ttl"
+    },
+    {
+      "do": "logout",
+      "note": "log out (reloads the window)"
+    },
+    {
+      "do": "expectLoggedIn",
+      "webId": null
+    },
+    {
+      "do": "navigate",
+      "uri": "./settings/prefs.ttl"
+    },
+    {
+      "do": "expectError",
+      "status": 401,
+      "note": "private resource refused again after logout"
+    }
+  ]
+}

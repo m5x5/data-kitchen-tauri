@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-music-pick-folder"
+description = "Enables the music_pick_folder command without any pre-configured scope."
+commands.allow = ["music_pick_folder"]
+
+[[permission]]
+identifier = "deny-music-pick-folder"
+description = "Denies the music_pick_folder command without any pre-configured scope."
+commands.deny = ["music_pick_folder"]

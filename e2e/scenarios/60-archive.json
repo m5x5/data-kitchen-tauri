@@ -1,0 +1,226 @@
+{
+ "name": "60-archive",
+ "timeoutSeconds": 480,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "setConfig",
+   "patch": {
+    "issuers": [
+     {
+      "name": "Test provider",
+      "uri": "{{IDP}}"
+     }
+    ],
+    "lastIssuer": "{{IDP}}",
+    "restoreTabs": false,
+    "home": "kitchen:start"
+   }
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.guarded()",
+   "note": "port 47800 is closed for this run, and attempts are noticed"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.login('{{TEST_WEBID}}')",
+   "note": "remembered login at the local test provider"
+  },
+  {
+   "do": "expectLoggedIn",
+   "webId": "{{TEST_WEBID}}"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.setup('{{POD}}')",
+   "note": "temporary folders in the embedded test pod"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.reach()",
+   "note": "the page may fetch the archive's port"
+  },
+  {
+   "do": "navigate",
+   "uri": "./archive-e2e/"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.mashlibData('{{POD}}')",
+   "note": "mashlib sets its own drag data; events arrive and are trusted"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.cancelled('{{POD}}')",
+   "note": "cancelled drag: no pod read although the port claims a drop"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.insideDrop('{{POD}}')",
+   "note": "dropped inside the window: nothing is sent"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.sendFolder('{{POD}}')",
+   "note": "asked first, a script cannot answer; then private nested folder to the archive"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.shot('archive-sent-light')",
+   "note": "picture archive-sent-light"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.sendDeclined('{{POD}}')",
+   "note": "no: nothing is sent"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.sendFails('{{POD}}')",
+   "note": "failure halfway"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.shot('archive-failed-light')",
+   "note": "picture archive-failed-light"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.scripted('{{POD}}')",
+   "note": "a script's dragstart sends nothing"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.webLink()",
+   "note": "a web link is not offered"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.proofOut('{{POD}}')",
+   "note": "key file: right, wrong, open to others, link, drop not proven"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.hover('{{POD}}')",
+   "note": "frame around the target"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.dropOnRow('{{POD}}')",
+   "note": "share dropped on a folder row"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.shot('archive-in-light')",
+   "note": "picture archive-in-light"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.dropOnPage('{{POD}}')",
+   "note": "share dropped on the open folder's page, existing file kept, view reloaded"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.halfway('{{POD}}')",
+   "note": "failure halfway while copying in"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.groupFile('{{POD}}')",
+   "note": "rules that name a group file the target has already"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.publicTarget('{{POD}}')",
+   "note": "folder that everyone can read: asked first"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.proofIn('{{POD}}')",
+   "note": "copying in with a key: slow list, damaged, missing, wrong key"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.finderDrop('{{POD}}')",
+   "note": "file from Finder: question before the upload"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.contactPhoto('{{POD}}')",
+   "note": "photo of a contact: SolidOS writes after a yes only"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.foreignShare('{{POD}}')",
+   "note": "share address on another port is refused"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.mashlibDrop('{{POD}}')",
+   "note": "mashlib's own drop target still works"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.strayDrop()",
+   "note": "a stray link does not navigate the window"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.tabOrder()",
+   "note": "tabs can be reordered"
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.dropOnRow('{{POD}}', 'dark')",
+   "note": "again in dark mode"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.shot('archive-in-dark')",
+   "note": "picture archive-in-dark"
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.profileCard('{{POD}}')",
+   "note": "the profile card stays unchanged byte for byte"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.logout()",
+   "note": "sign out"
+  },
+  {
+   "do": "expectLoggedIn",
+   "webId": null
+  },
+  {
+   "do": "navigate",
+   "uri": "./public/"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.withoutLogin('{{POD}}')",
+   "note": "drop without a login writes nothing"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{ARCHIVE}}/_checks.js'); return C.shot('archive-no-login')",
+   "note": "picture archive-no-login"
+  }
+ ]
+}

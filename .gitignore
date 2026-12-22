@@ -1,0 +1,30 @@
+public/mashlib/
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+public/410.js
+public/841.js
+public/5fb2ef310e691f59285b.js
+public/a9c30b64ceaae48b72f0.js
+src-tauri/target*/
+backend/test-idp/node_modules/
+
+# Built apps and the pod server: see backend/SIDECAR.md
+release/
+src-tauri/binaries/
+
+# Test certificates: made on this machine by backend/make-test-tls.sh
+backend/tls/
+
+# Working notes, screenshots and checks against a real pod
+backend/sparq-embed.md
+design/parallel-work.md
+design/shots/
+design/ujg/
+e2e/manual/real-pod-smoke.json
+
+.env*
+*.key
+*.log
+.DS_Store

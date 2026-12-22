@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-edit-synced"
+description = "Enables the edit_synced command without any pre-configured scope."
+commands.allow = ["edit_synced"]
+
+[[permission]]
+identifier = "deny-edit-synced"
+description = "Denies the edit_synced command without any pre-configured scope."
+commands.deny = ["edit_synced"]

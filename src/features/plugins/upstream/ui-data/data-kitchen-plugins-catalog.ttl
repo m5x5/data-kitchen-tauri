@@ -1,0 +1,1327 @@
+@prefix : <#>.
+@prefix dct: <http://purl.org/dc/terms/>.
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>.
+@prefix schema: <http://schema.org/>.
+@prefix skos: <http://www.w3.org/2004/02/skos/core#>.
+@prefix ui: <http://www.w3.org/ns/ui#>.
+@prefix sol: <https://hello.0data.app/solid/>.
+@prefix bsky: <https://bsky.app/>.
+@prefix boo: <https://scenaristeur.github.io/booklice/>.
+@prefix cry: <https://cryptpad.fr/>.
+@prefix we: </node_modules/sol-components/web/>.
+@prefix app: <https://app.element.io/>.
+@prefix hom: <https://homevault.apps.privatedatapod.com/>.
+@prefix chat: <https://huggingface.co/chat/>.
+@prefix pla: <https://json-ld.github.io/json-ld.org/playground/>.
+@prefix lemmy: <https://lemmy.world/>.
+@prefix lib: <https://libretranslate.com/>.
+@prefix mas: <https://mastodon.social/>.
+@prefix media: <https://noeldemartin.github.io/media-kraken/>.
+@prefix fil: <https://filemanager.solid-experiments.org/>.
+@prefix www: <https://www.openstreetmap.org/>.
+@prefix penny: <https://penny.vincenttunru.com/>.
+@prefix pix: <https://pixelfed.social/>.
+@prefix drive: <https://drive.privatedatapod.com/>.
+@prefix pod: <https://podpro.dev/>.
+@prefix res: <https://resume.privatedatapod.com/>.
+@prefix bro: <https://browser.pod-os.org/>.
+@prefix cha: <https://chat.solidproject.org/>.
+@prefix ca: <https://calendar.proton.me/>.
+@prefix dri: <https://drive.proton.me/>.
+@prefix mail: <https://mail.proton.me/>.
+@prefix eas: <http://easyrdf.org/>.
+@prefix searx: <https://searx.be/>.
+@prefix sep: <https://sepiasearch.org/>.
+@prefix pl: <https://shacl.org/playground/>.
+@prefix cat: <https://solidproject.solidcommunity.net/catalog/>.
+@prefix soli: <https://solidproject.org/>.
+@prefix s: <https://otto-aa.github.io/solid-filemanager/>.
+@prefix forum: <https://forum.solidproject.org/>.
+@prefix sol0: <https://solidproject.solidcommunity.net/>.
+@prefix sol1: <https://oxfordhcc.github.io/solid-media/>.
+@prefix focus: <https://focus.noeldemartin.com/>.
+@prefix SPA: <https://atomgraph.github.io/SPARQL-Playground/>.
+@prefix ap: <https://app.standardnotes.com/>.
+@prefix ai: <https://ai.privatedatapod.com/>.
+@prefix tired: <https://tired.bike/>.
+@prefix a: <https://app.tuta.com/>.
+@prefix vit: <https://vitalstats.apps.privatedatapod.com/>.
+@prefix plug: <../plugins/>.
+@prefix sha: </node_modules/sol-components/shapes/>.
+@prefix po: <../plugins/podz/>.
+@prefix sol2: <../plugins/solidos/>.
+@prefix dis: </node_modules/open-media-player/dist/>.
+@prefix ia: <../plugins/ia-player/>.
+@prefix int: <../plugins/ia-player/libraries/internet_archive_movies/>.
+@prefix ass: <../plugins/ia-player/assets/>.
+@prefix in: <../plugins/ia-player/libraries/internet_archive_music/>.
+@prefix inte: <../plugins/ia-player/libraries/internet_archive_spoken_word/>.
+@prefix dat: </node_modules/sol-components/data/>.
+@prefix data: <data-kitchen-commands.ttl#>.
+@prefix dist: <https://solidos.github.io/mashlib/dist/>.
+@prefix ma: <https://mastopod.com/>.
+@prefix mut: <https://mutual-aid.app/>.
+@prefix mypod: <https://mypod.store/>.
+@prefix wel: <https://welcometomyplace.org/>.
+@prefix n1: <https://timbl.solidcommunity.net/2023/03%20EWADA/>.
+
+:0data-Hello
+    a ui:Plugin;
+    dct:publisher "0data";
+    dct:source plug:0data-hello.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Tiny demo app showing data stored in your pod.";
+    schema:url sol:;
+    ui:icon "https://hello.0data.app/favicon.ico";
+    ui:label "0data Hello".
+:Available
+    a ui:Menu;
+    schema:itemListElement
+        :Available-0data-Hello, :Available-BilliPod, :Available-Bluesky,
+        :Available-Booklice, :Available-Calendar, :Available-Clock,
+        :Available-CryptPad, :Available-Customize,
+        :Available-Data-Kitchen-Pod-Browser, :Available-dokieli,
+        :Available-Duck-ai, :Available-Element, :Available-FilePod,
+        :Available-GeoPod, :Available-HealthPod, :Available-HomeVault,
+        :Available-HuggingFace-Chat, :Available-Images-Wikimedia,
+        :Available-InnerPod, :Available-JSON-LD-Playground, :Available-KeyPod,
+        :Available-KonaPod, :Available-Lemmy, :Available-LibreTranslate,
+        :Available-Mastodon, :Available-Matrix-Chat, :Available-Media-Kraken,
+        :Available-Movies-Internet-Archive, :Available-MovieStar,
+        :Available-MSFatigue, :Available-Music-Internet-Archive,
+        :Available-News-three-panel-feeds, :Available-NotePod,
+        :Available-ODI-Solid-File-Manager, :Available-OpenStreetMap,
+        :Available-Penny, :Available-Pixelfed, :Available-Pod-Drive,
+        :Available-Pod-Pro, :Available-Pod-Resume, :Available-PodCal,
+        :Available-PodOS-Browser, :Available-Portable-LibreChat,
+        :Available-Proton-Calendar, :Available-Proton-Drive,
+        :Available-Proton-Mail, :Available-RDF-Validator, :Available-Restart-dk,
+        :Available-RoloPod, :Available-Search, :Available-SearXNG,
+        :Available-SecureDialog, :Available-SepiaSearch, :Available-Settings,
+        :Available-SHACL-Playground, :Available-Sign-in,
+        :Available-Solid-Catalog, :Available-Solid-FAQ,
+        :Available-Solid-File-Manager, :Available-Solid-Forum,
+        :Available-Solid-Glossary, :Available-Solid-Website,
+        :Available-Solid-World-Videos, :Available-Solidflix,
+        :Available-SolidFocus, :Available-SolidOS-AddressBook,
+        :Available-SolidOS-Chat, :Available-SolidOS-data-browser,
+        :Available-SolidOS-Meeting, :Available-SolidOS-Notes,
+        :Available-SolidOS-remote, :Available-SolidOS-Tasks,
+        :Available-SPARQL-Playground, :Available-Spoken-Word-Internet-Archive,
+        :Available-Standard-Notes, :Available-Synara-AI,
+        :Available-Tag-Explainer, :Available-Text-size, :Available-Theme,
+        :Available-Tired-Bike, :Available-TodoPod, :Available-Tuta,
+        :Available-Umai, :Available-VitalStats, :Available-Weather,
+        :Mastopod, :Mutual-Aid, :MyPod-store, :Welcome-to-my-place;
+    rdfs:comment
+        "Every plugin and app the catalog knows, generated from the flat manifests in plugins/. In use means ui-data/data-kitchen-main-menu.ttl mounts it.";
+    ui:label "Plugins Available".
+:Available-0data-Hello
+a schema:ListItem; schema:item :0data-Hello; schema:position 1 .
+:Available-BilliPod a schema:ListItem; schema:item :BilliPod; schema:position 2 .
+
+:Available-Bluesky a schema:ListItem; schema:item :Bluesky; schema:position 3 .
+
+:Available-Booklice a schema:ListItem; schema:item :Booklice; schema:position 4 .
+
+:Available-Calendar a schema:ListItem; schema:item :Calendar; schema:position 5 .
+
+:Available-Clock a schema:ListItem; schema:item :Clock; schema:position 6 .
+
+:Available-CryptPad a schema:ListItem; schema:item :CryptPad; schema:position 7 .
+
+:Available-Customize
+a schema:ListItem; schema:item :Customize; schema:position 86 .
+:Available-Data-Kitchen-Pod-Browser
+a schema:ListItem; schema:item :Data-Kitchen-Pod-Browser; schema:position 8 .
+:Available-dokieli a schema:ListItem; schema:item :dokieli; schema:position 9 .
+
+:Available-Duck-ai a schema:ListItem; schema:item :Duck-ai; schema:position 10 .
+
+:Available-Element a schema:ListItem; schema:item :Element; schema:position 11 .
+
+:Available-FilePod a schema:ListItem; schema:item :FilePod; schema:position 12 .
+
+:Available-GeoPod a schema:ListItem; schema:item :GeoPod; schema:position 13 .
+
+:Available-HealthPod
+a schema:ListItem; schema:item :HealthPod; schema:position 18 .
+:Available-HomeVault
+a schema:ListItem; schema:item :HomeVault; schema:position 19 .
+:Available-HuggingFace-Chat
+a schema:ListItem; schema:item :HuggingFace-Chat; schema:position 20 .
+:Available-Images-Wikimedia
+a schema:ListItem; schema:item :Images-Wikimedia; schema:position 21 .
+:Available-InnerPod a schema:ListItem; schema:item :InnerPod; schema:position 22 .
+
+:Available-JSON-LD-Playground
+a schema:ListItem; schema:item :JSON-LD-Playground; schema:position 23 .
+:Available-KeyPod a schema:ListItem; schema:item :KeyPod; schema:position 24 .
+
+:Available-KonaPod a schema:ListItem; schema:item :KonaPod; schema:position 25 .
+
+:Available-Lemmy a schema:ListItem; schema:item :Lemmy; schema:position 26 .
+
+:Available-LibreTranslate
+a schema:ListItem; schema:item :LibreTranslate; schema:position 27 .
+:Available-Mastodon a schema:ListItem; schema:item :Mastodon; schema:position 28 .
+
+:Available-Matrix-Chat
+a schema:ListItem; schema:item :Matrix-Chat; schema:position 29 .
+:Available-Media-Kraken
+a schema:ListItem; schema:item :Media-Kraken; schema:position 30 .
+:Available-Movies-Internet-Archive
+a schema:ListItem; schema:item :Movies-Internet-Archive; schema:position 31 .
+:Available-MovieStar
+a schema:ListItem; schema:item :MovieStar; schema:position 32 .
+:Available-MSFatigue
+a schema:ListItem; schema:item :MSFatigue; schema:position 33 .
+:Available-Music-Internet-Archive
+a schema:ListItem; schema:item :Music-Internet-Archive; schema:position 34 .
+:Available-News-three-panel-feeds
+a schema:ListItem; schema:item :News-three-panel-feeds; schema:position 35 .
+:Available-NotePod a schema:ListItem; schema:item :NotePod; schema:position 36 .
+
+:Available-ODI-Solid-File-Manager
+a schema:ListItem; schema:item :ODI-Solid-File-Manager; schema:position 37 .
+:Available-OpenStreetMap
+a schema:ListItem; schema:item :OpenStreetMap; schema:position 38 .
+:Available-Penny a schema:ListItem; schema:item :Penny; schema:position 39 .
+
+:Available-Pixelfed a schema:ListItem; schema:item :Pixelfed; schema:position 40 .
+
+:Available-Pod-Drive
+a schema:ListItem; schema:item :Pod-Drive; schema:position 41 .
+:Available-Pod-Pro a schema:ListItem; schema:item :Pod-Pro; schema:position 42 .
+
+:Available-Pod-Resume
+a schema:ListItem; schema:item :Pod-Resume; schema:position 43 .
+:Available-PodCal a schema:ListItem; schema:item :PodCal; schema:position 44 .
+
+:Available-PodOS-Browser
+a schema:ListItem; schema:item :PodOS-Browser; schema:position 45 .
+:Available-Portable-LibreChat
+a schema:ListItem; schema:item :Portable-LibreChat; schema:position 46 .
+:Available-Proton-Calendar
+a schema:ListItem; schema:item :Proton-Calendar; schema:position 47 .
+:Available-Proton-Drive
+a schema:ListItem; schema:item :Proton-Drive; schema:position 48 .
+:Available-Proton-Mail
+a schema:ListItem; schema:item :Proton-Mail; schema:position 49 .
+:Available-RDF-Validator
+a schema:ListItem; schema:item :RDF-Validator; schema:position 50 .
+:Available-Restart-dk
+a schema:ListItem; schema:item :Restart-dk; schema:position 85 .
+:Available-RoloPod a schema:ListItem; schema:item :RoloPod; schema:position 51 .
+
+:Available-Search a schema:ListItem; schema:item :Search; schema:position 52 .
+
+:Available-SearXNG a schema:ListItem; schema:item :SearXNG; schema:position 53 .
+
+:Available-SecureDialog
+a schema:ListItem; schema:item :SecureDialog; schema:position 54 .
+:Available-SepiaSearch
+a schema:ListItem; schema:item :SepiaSearch; schema:position 55 .
+:Available-Settings a schema:ListItem; schema:item :Settings; schema:position 87 .
+
+:Available-SHACL-Playground
+a schema:ListItem; schema:item :SHACL-Playground; schema:position 56 .
+:Available-Sign-in a schema:ListItem; schema:item :Sign-in; schema:position 57 .
+
+:Available-Solid-Catalog
+a schema:ListItem; schema:item :Solid-Catalog; schema:position 58 .
+:Available-Solid-FAQ
+a schema:ListItem; schema:item :Solid-FAQ; schema:position 59 .
+:Available-Solid-File-Manager
+a schema:ListItem; schema:item :Solid-File-Manager; schema:position 60 .
+:Available-Solid-Forum
+a schema:ListItem; schema:item :Solid-Forum; schema:position 61 .
+:Available-Solid-Glossary
+a schema:ListItem; schema:item :Solid-Glossary; schema:position 62 .
+:Available-Solid-Website
+a schema:ListItem; schema:item :Solid-Website; schema:position 63 .
+:Available-Solid-World-Videos
+a schema:ListItem; schema:item :Solid-World-Videos; schema:position 88 .
+:Available-Solidflix
+a schema:ListItem; schema:item :Solidflix; schema:position 64 .
+:Available-SolidFocus
+a schema:ListItem; schema:item :SolidFocus; schema:position 65 .
+:Available-SolidOS-AddressBook
+a schema:ListItem; schema:item :SolidOS-AddressBook; schema:position 67 .
+:Available-SolidOS-Chat
+a schema:ListItem; schema:item :SolidOS-Chat; schema:position 68 .
+:Available-SolidOS-data-browser
+a schema:ListItem; schema:item :SolidOS-data-browser; schema:position 66 .
+:Available-SolidOS-Meeting
+a schema:ListItem; schema:item :SolidOS-Meeting; schema:position 69 .
+:Available-SolidOS-Notes
+a schema:ListItem; schema:item :SolidOS-Notes; schema:position 70 .
+:Available-SolidOS-remote
+a schema:ListItem; schema:item :SolidOS-remote; schema:position 90 .
+:Available-SolidOS-Tasks
+a schema:ListItem; schema:item :SolidOS-Tasks; schema:position 71 .
+:Available-SPARQL-Playground
+a schema:ListItem; schema:item :SPARQL-Playground; schema:position 72 .
+:Available-Spoken-Word-Internet-Archive
+    a schema:ListItem;
+    schema:item :Spoken-Word-Internet-Archive;
+    schema:position 73 .
+:Available-Standard-Notes
+a schema:ListItem; schema:item :Standard-Notes; schema:position 74 .
+:Available-Synara-AI
+a schema:ListItem; schema:item :Synara-AI; schema:position 75 .
+:Available-Tag-Explainer
+a schema:ListItem; schema:item :Tag-Explainer; schema:position 76 .
+:Available-Text-size
+a schema:ListItem; schema:item :Text-size; schema:position 84 .
+:Available-Theme a schema:ListItem; schema:item :Theme; schema:position 83 .
+
+:Available-Tired-Bike
+a schema:ListItem; schema:item :Tired-Bike; schema:position 77 .
+:Available-TodoPod a schema:ListItem; schema:item :TodoPod; schema:position 78 .
+
+:Available-Tuta a schema:ListItem; schema:item :Tuta; schema:position 79 .
+
+:Available-Umai a schema:ListItem; schema:item :Umai; schema:position 80 .
+
+:Available-VitalStats
+a schema:ListItem; schema:item :VitalStats; schema:position 81 .
+:Available-Weather a schema:ListItem; schema:item :Weather; schema:position 82 .
+
+:BilliPod
+    a ui:Plugin;
+    dct:publisher "Togaware";
+    dct:source plug:billipod.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Track bills with payment reminders.";
+    schema:url <https://billipod.solidcommunity.au>;
+    ui:icon "https://billipod.solidcommunity.au/billipod/icons/Icon-192.png";
+    ui:label "BilliPod".
+:Bluesky
+    a ui:Plugin;
+    dct:publisher "Bluesky";
+    dct:source plug:bluesky.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Distributed social network (AT Protocol).";
+    schema:url bsky:;
+    ui:icon "https://web-cdn.bsky.app/static/apple-touch-icon.png";
+    ui:label "Bluesky".
+:Booklice
+    a ui:Plugin;
+    dct:publisher "scenaristeur";
+    dct:source plug:booklice.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Bookmarks you can share with a community.";
+    schema:url boo:;
+    ui:icon
+        "https://scenaristeur.github.io/booklice/img/icons/apple-touch-icon-152x152.png";
+    ui:label "Booklice".
+:Calendar
+    a ui:Plugin;
+    dct:conformsTo sha:calendar-settings.shacl;
+    dct:publisher "Jeff Zucker";
+    dct:references dat:calendar-settings.ttl;
+    dct:source plug:calendar.ttl;
+    schema:additionalProperty
+        [ schema:name "class"; schema:value "omp-calendar" ],
+        [ schema:name "data-handler"; schema:value "sol-calendar" ],
+        [ schema:name "hide-header"; schema:value "" ],
+        [ schema:name "label"; schema:value "📅" ],
+            [
+                schema:name "source";
+                schema:value
+                "./dk-pod/dk/plugins/calendar/calendar-settings.ttl#All"
+            ],
+        [ schema:name "title"; schema:value "Calendar" ];
+    schema:additionalType ui:Component;
+    schema:description "Pop-out month calendar for the button bar.";
+    schema:url we:sol-button.js;
+    ui:icon "📅";
+    ui:label "Calendar";
+    ui:region ui:Dropdown.
+:Clock
+    a ui:Plugin;
+    dct:conformsTo sha:time-settings.shacl;
+    dct:publisher "Jeff Zucker";
+    dct:references dat:time-settings.ttl;
+    dct:source plug:clock.ttl;
+    schema:additionalProperty
+            [
+                schema:name "source";
+                schema:value
+                "./dk-pod/dk/plugins/time/time-settings.ttl#Settings"
+            ];
+    schema:additionalType ui:Component;
+    schema:description "Clock widget (timezone in its settings file).";
+    schema:url we:sol-time.js;
+    ui:icon "🕐";
+    ui:label "Clock".
+:Community
+    a skos:Collection;
+    skos:member :Booklice, :Solid-Forum, :Tired-Bike;
+    skos:prefLabel "Community".
+:Content-Publishing
+    a skos:Collection;
+    skos:member :dokieli, :NotePod;
+    skos:prefLabel "Content Publishing".
+:CryptPad
+    a ui:Plugin;
+    dct:publisher "CryptPad";
+    dct:source plug:cryptpad.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Encrypted collaborative documents.";
+    schema:url cry:;
+    ui:icon "https://cryptpad.fr/customize/favicon/main-favicon.png";
+    ui:label "CryptPad".
+:Customize
+    a ui:Plugin;
+    schema:additionalProperty
+        [ schema:name "if-logged-in"; schema:value "" ],
+            [
+                schema:name "source";
+                schema:value "./dk-pod/dk/pages/customize.html"
+            ],
+        [ schema:name "trusted"; schema:value "" ];
+    schema:additionalType ui:Component;
+    schema:description "Choose plugins for your menus and bar.";
+    schema:keywords "UI Controls";
+    schema:url we:sol-include.js;
+    ui:label "Customize".
+:Data-Kitchen-Pod-Browser
+    a ui:Plugin;
+    dct:conformsTo sha:pod-settings.shacl;
+    dct:publisher "Jeff Zucker";
+    dct:references po:pod-settings.ttl;
+    dct:source plug:workspaces.ttl;
+    schema:additionalProperty
+        [ schema:name "defer"; schema:value "" ],
+        [ schema:name "id"; schema:value "panel-podz" ],
+            [
+                schema:name "source";
+                schema:value "./dk-pod/dk/plugins/podz/dk-podz.html"
+            ];
+    schema:additionalType ui:Component;
+    schema:description "Browse and manage your Solid pods and workspaces.";
+    schema:softwareHelp po:help.html;
+    schema:url po:dk-podz.js;
+    ui:icon "/assets/dk-logo.png";
+    ui:label "Data Kitchen Pod Browser".
+:dokieli
+    a ui:Plugin;
+    dct:publisher "Sarven Capadisli and Virginia Balseiro";
+    dct:source plug:dokieli.ttl;
+    schema:additionalProperty [ schema:name "defer"; schema:value "" ];
+    schema:additionalType ui:Component;
+    schema:description
+    "Write and publish articles, with annotations and social interactions.";
+    schema:url sol2:dk-dokieli.js;
+    ui:icon "https://dokie.li/media/images/logo.png";
+    ui:label "dokieli".
+:Duck-ai
+    a ui:Plugin;
+    dct:publisher "DuckDuckGo";
+    dct:source plug:duck-ai.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Private AI chat from DuckDuckGo.";
+    schema:url <https://duck.ai>;
+    ui:icon "https://duck.ai/apple-touch-icon.png";
+    ui:label "Duck.ai".
+:Element
+    a ui:Plugin;
+    dct:publisher "Element";
+    dct:source plug:element.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Matrix client for secure, decentralized chat.";
+    schema:url app:;
+    ui:icon "https://app.element.io/vector-icons/180.30b915f.png";
+    ui:label "Element".
+:FilePod
+    a ui:Plugin;
+    dct:publisher "Software Innovation Institute, ANU";
+    dct:source plug:filepod.ttl;
+    schema:additionalType ui:Link;
+    schema:description "File browser for multiple platforms.";
+    schema:url <https://filepod.solidcommunity.au>;
+    ui:icon "https://filepod.solidcommunity.au/filepod/icons/Icon-192.png";
+    ui:label "FilePod".
+:GeoPod
+    a ui:Plugin;
+    dct:publisher "Software Innovation Institute, ANU";
+    dct:source plug:geopod.ttl;
+    schema:additionalType ui:Link;
+    schema:description
+    "Store points of interest and encrypted tracks on a map.";
+    schema:url <https://geopod.solidcommunity.au>;
+    ui:icon "https://geopod.solidcommunity.au/geopod/icons/Icon-192.png";
+    ui:label "GeoPod".
+:Health
+    a skos:Collection;
+    skos:member :HealthPod, :InnerPod, :MSFatigue, :SecureDialog, :VitalStats;
+    skos:prefLabel "Health".
+:HealthPod
+    a ui:Plugin;
+    dct:publisher "Software Innovation Institute, ANU";
+    dct:source plug:healthpod.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Manage your health data, with encryption.";
+    schema:url <https://healthpod.solidcommunity.au>;
+    ui:icon "https://healthpod.solidcommunity.au/healthpod/icons/Icon-192.png";
+    ui:label "HealthPod".
+:HomeVault
+    a ui:Plugin;
+    dct:publisher "PrivateDataPod";
+    dct:source plug:homevault.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Home inventory for insurance and household records.";
+    schema:url hom:;
+    ui:icon
+    "https://homevault.apps.privatedatapod.com/icons/apple-touch-icon.png";
+    ui:label "HomeVault".
+:HuggingFace-Chat
+    a ui:Plugin;
+    dct:publisher "Hugging Face";
+    dct:source plug:huggingface-chat.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Chat with open-source AI models.";
+    schema:url chat:;
+    ui:icon "https://huggingface.co/chat/huggingchat/apple-touch-icon.png";
+    ui:label "HuggingFace Chat".
+:Images-Wikimedia
+    a ui:Plugin;
+    dct:publisher "Jeff Zucker";
+    dct:source plug:images.ttl;
+    schema:additionalProperty
+        [ schema:name "id"; schema:value "panel-images" ],
+            [
+                schema:name "source";
+                schema:value
+                    "./dk-pod/dk/plugins/omp-images/libraries/wikimedia_images/images.ttl#Images"
+            ];
+    schema:additionalType ui:Component;
+    schema:description "Browse Wikimedia image galleries.";
+    schema:url dis:omp-images.esm.js;
+    ui:icon "🖼";
+    ui:label "Images (Wikimedia)".
+:Information
+    a skos:Collection;
+    skos:member
+        :Calendar, :Clock, :GeoPod, :News-three-panel-feeds, :Search, :Umai,
+        :Weather;
+    skos:prefLabel "Information".
+:InnerPod
+    a ui:Plugin;
+    dct:publisher "Software Innovation Institute, ANU";
+    dct:source plug:innerpod.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Guided meditation timer that records your sessions.";
+    schema:url <https://innerpod.solidcommunity.au>;
+    ui:icon "https://innerpod.solidcommunity.au/innerpod/icons/Icon-192.png";
+    ui:label "InnerPod".
+:JSON-LD-Playground
+    a ui:Plugin;
+    dct:publisher "json-ld.org";
+    dct:source plug:jsonld-playground.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Try out JSON-LD documents.";
+    schema:url pla:;
+    ui:icon "https://json-ld.github.io/json-ld.org/favicon.ico";
+    ui:label "JSON-LD Playground".
+:KeyPod
+    a ui:Plugin;
+    dct:publisher "Software Innovation Institute, ANU";
+    dct:source plug:keypod.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Encrypted password and key-value store.";
+    schema:url <https://keypod.solidcommunity.au>;
+    ui:icon "https://keypod.solidcommunity.au/keypod/icons/Icon-192.png";
+    ui:label "KeyPod".
+:KonaPod
+    a ui:Plugin;
+    dct:publisher "Togaware";
+    dct:source plug:konapod.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Collect and analyse your car’s data.";
+    schema:url <https://konapod.solidcommunity.au>;
+    ui:icon "https://konapod.solidcommunity.au/konapod/icons/Icon-192.png";
+    ui:label "KonaPod".
+:Lemmy
+    a ui:Plugin;
+    dct:publisher "Lemmy";
+    dct:source plug:lemmy.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Federated link aggregator and forums (ActivityPub).";
+    schema:url lemmy:;
+    ui:icon "https://icons.duckduckgo.com/ip3/lemmy.world.ico";
+    ui:label "Lemmy".
+:LibreTranslate
+    a ui:Plugin;
+    dct:publisher "LibreTranslate";
+    dct:source plug:libretranslate.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Open-source machine translation.";
+    schema:url lib:;
+    ui:icon "https://libretranslate.com/static/favicon.ico";
+    ui:label "LibreTranslate".
+:Mastodon
+    a ui:Plugin;
+    dct:publisher "Mastodon";
+    dct:source plug:mastodon.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Decentralized social network.";
+    schema:url mas:;
+    ui:icon
+        "https://mastodon.social/packs/assets/apple-touch-icon-1024x1024-B3Tu3EqI.png";
+    ui:label "Mastodon".
+:Mastopod
+    a ui:Plugin;
+    dct:publisher "ActivityPods";
+    dct:source plug:mastopod.ttl;
+    schema:additionalType ui:Link;
+    schema:description
+        "Mastodon-compatible social app that stores all data in your pod (ActivityPods).";
+    schema:keywords "Other Services";
+    schema:url ma:;
+    ui:icon "https://mastopod.com/favicon.ico";
+    ui:label "Mastopod".
+:Matrix-Chat
+    a ui:Plugin;
+    dct:publisher "Matrix";
+    dct:source plug:matrix-chat.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Matrix chat room for Solid practitioners.";
+    schema:url <https://matrix.to/#/#solid-practitioners:matrix.org>;
+    ui:icon "https://app.cinny.in/assets/favicon-5KspoOBy.ico";
+    ui:label "Matrix Chat".
+:Media
+    a skos:Collection;
+    skos:member
+        :Images-Wikimedia, :Media-Kraken, :Movies-Internet-Archive, :MovieStar,
+        :Music-Internet-Archive, :Solidflix, :Spoken-Word-Internet-Archive;
+    skos:prefLabel "Media".
+:Media-Kraken
+    a ui:Plugin;
+    dct:publisher "Noel De Martin";
+    dct:source plug:media-kraken.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Track movies and build personal collections.";
+    schema:url media:;
+    ui:icon
+        "https://noeldemartin.github.io/media-kraken/img/icons/apple-touch-icon-152x152.png";
+    ui:label "Media Kraken".
+:Movies-Internet-Archive
+    a ui:Plugin;
+    dct:conformsTo ia:music.shacl;
+    dct:publisher "Jeff Zucker";
+    dct:references int:index.ttl;
+    dct:source plug:movies.ttl;
+    schema:additionalProperty
+        [ schema:name "defer"; schema:value "" ],
+        [ schema:name "favourites-only"; schema:value "" ],
+        [ schema:name "id"; schema:value "panel-movies" ],
+            [
+                schema:name "source";
+                schema:value
+                    "./dk-pod/dk/plugins/ia-player/libraries/internet_archive_movies/index.ttl"
+            ],
+        [ schema:name "storage-ns"; schema:value "movies" ];
+    schema:additionalType ui:Component;
+    schema:description "Browse and play films from the Internet Archive.";
+    schema:softwareHelp ass:ia-help.html;
+    schema:url dis:ia-player.esm.js;
+    ui:icon "🎬";
+    ui:label "Movies (Internet Archive)".
+:MovieStar
+    a ui:Plugin;
+    dct:publisher "Software Innovation Institute, ANU";
+    dct:source plug:moviestar.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Track what you watch, share, and get recommendations.";
+    schema:url <https://moviestar.solidcommunity.au>;
+    ui:icon "https://moviestar.solidcommunity.au/moviestar/icons/Icon-192.png";
+    ui:label "MovieStar".
+:MSFatigue
+    a ui:Plugin;
+    dct:publisher "Software Innovation Institute, ANU";
+    dct:source plug:msfatigue.ttl;
+    schema:additionalType ui:Link;
+    schema:description
+    "Survey app for MS fatigue research, with encrypted responses.";
+    schema:url <https://msfatigue.solidcommunity.au>;
+    ui:icon "https://msfatigue.solidcommunity.au/msfatigue/icons/Icon-192.png";
+    ui:label "MSFatigue".
+:Music-Internet-Archive
+    a ui:Plugin;
+    dct:conformsTo ia:music.shacl;
+    dct:publisher "Jeff Zucker";
+    dct:references in:index.ttl;
+    dct:source plug:music.ttl;
+    schema:additionalProperty
+        [ schema:name "defer"; schema:value "" ],
+        [ schema:name "id"; schema:value "panel-music" ],
+            [
+                schema:name "source";
+                schema:value
+                    "./dk-pod/dk/plugins/ia-player/libraries/internet_archive_music/index.ttl"
+            ],
+        [ schema:name "storage-ns"; schema:value "music" ];
+    schema:additionalType ui:Component;
+    schema:description
+    "Browse and play music collections from the Internet Archive.";
+    schema:softwareHelp ass:ia-help.html;
+    schema:url dis:ia-player.esm.js;
+    ui:icon "🎵";
+    ui:label "Music (Internet Archive)".
+:Mutual-Aid
+    a ui:Plugin;
+    dct:publisher "ActivityPods";
+    dct:source plug:mutual-aid.ttl;
+    schema:additionalType ui:Link;
+    schema:description
+        "Classified ads for mutual aid within a trusted network; data stored in your pod (ActivityPods).";
+    schema:keywords "Other Services";
+    schema:url mut:;
+    ui:icon "https://mutual-aid.app/logo192.png";
+    ui:label "Mutual Aid".
+:MyPod-store
+    a ui:Plugin;
+    dct:publisher "Virtual Assembly";
+    dct:source plug:mypod-store.ttl;
+    schema:additionalType ui:Link;
+    schema:description
+    "ActivityPods pod provider — create a pod and manage its apps.";
+    schema:keywords "Other Services";
+    schema:url mypod:;
+    ui:icon "https://app.mypod.store/logo192.png";
+    ui:label "MyPod.store".
+:News-three-panel-feeds
+    a ui:Plugin;
+    dct:publisher "Jeff Zucker";
+    dct:source plug:news.ttl;
+    schema:additionalProperty
+        [ schema:name "id"; schema:value "panel-news" ],
+        [ schema:name "reader"; schema:value "inline" ],
+            [
+                schema:name "source";
+                schema:value "./dk-pod/dk/plugins/news/feeds.ttl#Feeds"
+            ],
+        [ schema:name "view"; schema:value "threePanel" ];
+    schema:additionalType ui:Component;
+    schema:description
+    "Read news feeds in a three-panel reader: sources, headlines, article.";
+    schema:url we:sol-feed.js;
+    ui:icon "📰";
+    ui:label "News (three-panel feeds)".
+:NotePod
+    a ui:Plugin;
+    dct:publisher "Software Innovation Institute, ANU";
+    dct:source plug:notepod.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Private, shareable notes with encryption.";
+    schema:url <https://notepod.solidcommunity.au>;
+    ui:icon "https://notepod.solidcommunity.au/notepod/icons/Icon-192.png";
+    ui:label "NotePod".
+:ODI-Solid-File-Manager
+    a ui:Plugin;
+    dct:publisher "Open Data Institute";
+    dct:source plug:odi-file-manager.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Friendly file and folder manager for your pod.";
+    schema:url fil:;
+    ui:icon "https://filemanager.solid-experiments.org/file-manager-logo.svg";
+    ui:label "ODI Solid File Manager".
+:OpenStreetMap
+    a ui:Plugin;
+    dct:publisher "OpenStreetMap";
+    dct:source plug:openstreetmap.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Open, community-built maps.";
+    schema:url www:;
+    ui:icon
+        "https://www.openstreetmap.org/assets/apple-touch-icon-180x180-ea6361d7ae5b3f08c6290652ad703fa239364cc09c84873044f3299845f24652.png";
+    ui:label "OpenStreetMap".
+:Other-Services
+    a skos:Collection;
+    skos:member
+        :Bluesky, :CryptPad, :Duck-ai, :Element, :HuggingFace-Chat,
+        :Lemmy, :LibreTranslate, :Mastodon, :Mastopod, :Matrix-Chat,
+        :Mutual-Aid, :MyPod-store, :OpenStreetMap, :Pixelfed,
+        :Proton-Calendar, :Proton-Drive, :Proton-Mail, :SearXNG, :SepiaSearch,
+        :Standard-Notes, :Tuta, :Welcome-to-my-place;
+    skos:prefLabel "Other Services".
+:Penny
+    a ui:Plugin;
+    dct:publisher "Vincent Tunru";
+    dct:source plug:penny.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Browse and manage everything in your pod.";
+    schema:url penny:;
+    ui:icon "https://penny.vincenttunru.com/favicon.ico";
+    ui:label "Penny".
+:Pixelfed
+    a ui:Plugin;
+    dct:publisher "Pixelfed";
+    dct:source plug:pixelfed.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Federated photo sharing (ActivityPub).";
+    schema:url pix:;
+    ui:icon "https://pixelfed.social/img/favicon.png";
+    ui:label "Pixelfed".
+:Pod-Drive
+    a ui:Plugin;
+    dct:publisher "PrivateDataPod team";
+    dct:source plug:pod-drive.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Drive-style file manager for your pod.";
+    schema:url drive:;
+    ui:icon "https://drive.privatedatapod.com/icons/apple-touch-icon.png";
+    ui:label "Pod Drive".
+:Pod-Pro
+    a ui:Plugin;
+    dct:publisher "Jasmine Leonard";
+    dct:source plug:pod-pro.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Power-editor for the contents of your pod.";
+    schema:url pod:;
+    ui:icon "https://podpro.dev/favicon.ico";
+    ui:label "Pod Pro".
+:Pod-Resume
+    a ui:Plugin;
+    dct:publisher "PrivateDataPod team";
+    dct:source plug:pod-resume.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Résumé builder that keeps your CV history.";
+    schema:url res:;
+    ui:icon "https://resume.privatedatapod.com/vite.svg";
+    ui:label "Pod Resume".
+:PodCal
+    a ui:Plugin;
+    dct:source plug:podcal.ttl;
+    schema:additionalType ui:Link;
+    schema:description
+    "Schedule meetings with public booking pages; syncs with your calendar.";
+    schema:url <https://podcal.eu>;
+    ui:icon
+        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23219EBC' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' stroke-width='1.5'/%3E%3Crect x='8' y='8.5' width='8' height='7.5' rx='1.25' stroke-width='1.05'/%3E%3Cpolyline points='10,12.25 11.75,14.25 15.5,11.25' stroke-width='1.6'/%3E%3C/svg%3E";
+    ui:label "PodCal".
+:PodOS-Browser
+    a ui:Plugin;
+    dct:publisher "PodOS project";
+    dct:source plug:podos-browser.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Browse and manage the resources in your pod.";
+    schema:url bro:;
+    ui:icon "https://browser.pod-os.org/icons/apple-icon-180.png";
+    ui:label "PodOS Browser".
+:Pods
+    a skos:Collection;
+    skos:member
+        :Data-Kitchen-Pod-Browser, :FilePod, :ODI-Solid-File-Manager, :Penny,
+        :Pod-Drive, :Pod-Pro, :PodOS-Browser, :Sign-in, :Solid-File-Manager,
+        :SolidOS-data-browser, :SolidOS-remote;
+    skos:prefLabel "Pods".
+:Portable-LibreChat
+    a ui:Plugin;
+    dct:publisher "Solid Project";
+    dct:source plug:portable-librechat.ttl;
+    schema:additionalType ui:Link;
+    schema:description
+    "Open-source AI chat that keeps your conversations in your pod.";
+    schema:url cha:;
+    ui:icon "💬";
+    ui:label "Portable LibreChat".
+:Productivity
+    a skos:Collection;
+    skos:member
+        :BilliPod, :HomeVault, :KonaPod, :Pod-Resume, :PodCal, :RoloPod,
+        :SolidFocus, :TodoPod;
+    skos:prefLabel "Productivity".
+:Proton-Calendar
+    a ui:Plugin;
+    dct:publisher "Proton";
+    dct:source plug:proton-calendar.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Encrypted calendar from Proton.";
+    schema:url ca:;
+    ui:icon "https://account.proton.me/assets/apple-touch-icon-1024x1024.png";
+    ui:label "Proton Calendar".
+:Proton-Drive
+    a ui:Plugin;
+    dct:publisher "Proton";
+    dct:source plug:proton-drive.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Encrypted file storage from Proton.";
+    schema:url dri:;
+    ui:icon "https://account.proton.me/assets/apple-touch-icon-1024x1024.png";
+    ui:label "Proton Drive".
+:Proton-Mail
+    a ui:Plugin;
+    dct:publisher "Proton";
+    dct:source plug:proton-mail.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Encrypted email from Proton.";
+    schema:url mail:;
+    ui:icon "https://account.proton.me/assets/apple-touch-icon-1024x1024.png";
+    ui:label "Proton Mail".
+:RDF-Validator
+    a ui:Plugin;
+    dct:publisher "EasyRdf";
+    dct:source plug:rdf-validator.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Convert and validate RDF documents.";
+    schema:url eas:converter;
+    ui:icon
+    "https://www.easyrdf.org/icons/apple-touch-icon-144-precomposed.png";
+    ui:label "RDF Validator".
+:Restart-dk
+    a ui:Plugin;
+    schema:additionalType ui:Command;
+    schema:description "Restart the Data Kitchen app.";
+    schema:keywords "UI Controls";
+    schema:url data:restartApp;
+    ui:icon "🔄";
+    ui:label "Restart dk".
+:RoloPod
+    a ui:Plugin;
+    dct:publisher "Togaware";
+    dct:source plug:rolopod.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Address book with selective sharing.";
+    schema:url <https://rolopod.solidcommunity.au>;
+    ui:icon "https://rolopod.solidcommunity.au/rolopod/icons/Icon-192.png";
+    ui:label "RoloPod".
+:Search
+    a ui:Plugin;
+    dct:conformsTo sha:search-engines.shacl;
+    dct:publisher "Jeff Zucker";
+    dct:references dat:search-engines.ttl;
+    dct:source plug:search.ttl;
+    schema:additionalProperty
+        [ schema:name "class"; schema:value "omp-search" ],
+        [ schema:name "data-settings-skip"; schema:value "" ],
+            [
+                schema:name "source";
+                schema:value
+                "./dk-pod/dk/plugins/search/search-engines.ttl#SearchEngines"
+            ],
+        [ schema:name "title"; schema:value "Search" ];
+    schema:additionalType ui:Component;
+    schema:description
+    "Search box for the button bar (pluggable search engines).";
+    schema:url we:sol-search.js;
+    ui:icon "🔍";
+    ui:label "Search".
+:SearXNG
+    a ui:Plugin;
+    dct:publisher "SearXNG";
+    dct:source plug:searxng.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Open-source privacy metasearch.";
+    schema:url searx:;
+    ui:icon "https://searx.be/static/themes/simple/img/favicon.png";
+    ui:label "SearXNG".
+:SecureDialog
+    a ui:Plugin;
+    dct:publisher "Software Innovation Institute, ANU";
+    dct:source plug:securedialog.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Diabetes logging with encrypted storage.";
+    schema:url <https://securedialog.solidcommunity.au>;
+    ui:icon
+    "https://securedialog.solidcommunity.au/securedialog/icons/Icon-192.png";
+    ui:label "SecureDialog".
+:SepiaSearch
+    a ui:Plugin;
+    dct:publisher "Framasoft";
+    dct:source plug:sepiasearch.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Search federated PeerTube videos.";
+    schema:url sep:;
+    ui:icon "https://sepiasearch.org/img/favicon.png";
+    ui:label "SepiaSearch".
+:Settings
+    a ui:Plugin;
+    schema:additionalProperty
+        [ schema:name "if-logged-in"; schema:value "" ],
+            [
+                schema:name "source";
+                schema:value "./dk-pod/dk/pages/settings.html"
+            ],
+        [ schema:name "trusted"; schema:value "" ];
+    schema:additionalType ui:Component;
+    schema:description "Global Data Kitchen settings.";
+    schema:keywords "UI Controls";
+    schema:url we:sol-include.js;
+    ui:label "Settings".
+:SHACL-Playground
+    a ui:Plugin;
+    dct:publisher "shacl.org";
+    dct:source plug:shacl-playground.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Validate data against SHACL shapes.";
+    schema:url pl:;
+    ui:icon "✅";
+    ui:label "SHACL Playground".
+:Sign-in
+    a ui:Plugin;
+    dct:publisher "Jeff Zucker";
+    dct:source plug:sign-in.ttl;
+    schema:additionalType ui:Component;
+    schema:description "Solid sign-in button.";
+    schema:url we:sol-login.js;
+    ui:icon "🔑";
+    ui:label "Sign in".
+:Solid
+    a skos:Collection;
+    skos:member
+    :Solid-Catalog, :Solid-FAQ, :Solid-Glossary, :Solid-Website, :Tag-Explainer;
+    skos:prefLabel "Solid".
+:Solid-Catalog
+    a ui:Plugin;
+    dct:publisher "Solid Community";
+    dct:source plug:solid-catalog.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Catalog of Solid apps, libraries and resources.";
+    schema:url cat:;
+    ui:icon "https://solidproject.org/assets/img/solid-emblem.svg";
+    ui:label "Solid Catalog".
+:Solid-FAQ
+    a ui:Plugin;
+    dct:publisher "Solid Project";
+    dct:source plug:solid-faq.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Frequently asked questions about Solid.";
+    schema:url soli:FAQ;
+    ui:icon "https://solidproject.org/favicon.ico";
+    ui:label "Solid FAQ".
+:Solid-File-Manager
+    a ui:Plugin;
+    dct:publisher "Otto AA";
+    dct:source plug:solid-file-manager.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Manage the files in your pod.";
+    schema:url s:;
+    ui:icon "https://otto-aa.github.io/solid-filemanager/favicon.ico";
+    ui:label "Solid File Manager".
+:Solid-Forum
+    a ui:Plugin;
+    dct:publisher "Solid Project";
+    dct:source plug:solid-forum.ttl;
+    schema:additionalType ui:Link;
+    schema:description "The Solid community discussion forum.";
+    schema:url forum:;
+    ui:icon "https://solidproject.org/favicon.ico";
+    ui:label "Solid Forum".
+:Solid-Glossary
+    a ui:Plugin;
+    dct:publisher "Solid Community";
+    dct:source plug:solid-glossary.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Glossary of Solid terms.";
+    schema:url sol0:glossary;
+    ui:icon "https://solidproject.solidcommunity.net/favicon.ico";
+    ui:label "Solid Glossary".
+:Solid-Website
+    a ui:Plugin;
+    dct:publisher "Solid Project";
+    dct:source plug:solid-website.ttl;
+    schema:additionalType ui:Link;
+    schema:description "The Solid Project website.";
+    schema:url <https://solidproject.org>;
+    ui:icon "https://solidproject.org/favicon.ico";
+    ui:label "Solid Website".
+:Solid-World-Videos
+    a ui:Plugin;
+    dct:source plug:solid-world-videos.ttl;
+    schema:additionalType ui:Link;
+    schema:url "https://vimeo.com/solidworld";
+    ui:icon "https://solidproject.org/favicon.ico";
+    ui:label "Solid World Videos";
+    ui:region ui:Element.
+:Solidflix
+    a ui:Plugin;
+    dct:publisher "Oxford Human Centred Computing Group";
+    dct:source plug:solidflix.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Movie tracking with personalised recommendations.";
+    schema:url sol1:;
+    ui:icon "🎬";
+    ui:label "Solidflix".
+:SolidFocus
+    a ui:Plugin;
+    dct:publisher "Noel De Martin";
+    dct:source plug:solidfocus.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Tasks and notes, works offline.";
+    schema:url focus:;
+    ui:icon "https://focus.noeldemartin.com/apple-touch-icon.png";
+    ui:label "SolidFocus".
+:SolidOS-AddressBook
+    a ui:Plugin;
+    dct:publisher "SolidOS Team";
+    dct:source plug:addressbook.ttl;
+    schema:additionalProperty
+        [ schema:name "defer"; schema:value "" ],
+            [
+                schema:name "source";
+                schema:value "/dk-pod/solidos-apps/contacts/index.ttl#this"
+            ];
+    schema:additionalType ui:Component;
+    schema:description
+    "Your contacts — a Solid address book, in the SolidOS contacts pane.";
+    schema:url sol2:dk-solidos.js;
+    ui:icon "📇";
+    ui:label "SolidOS AddressBook".
+:SolidOS-apps
+    a skos:Collection;
+    skos:member
+        :SolidOS-AddressBook, :SolidOS-Chat, :SolidOS-Meeting, :SolidOS-Notes,
+        :SolidOS-Tasks;
+    skos:prefLabel "SolidOS apps".
+:SolidOS-Chat
+    a ui:Plugin;
+    dct:publisher "SolidOS Team";
+    dct:source plug:chat.ttl;
+    schema:additionalProperty
+        [ schema:name "defer"; schema:value "" ],
+            [
+                schema:name "source";
+                schema:value "/dk-pod/solidos-apps/chat/index.ttl#this"
+            ];
+    schema:additionalType ui:Component;
+    schema:description "A Solid long chat, in the SolidOS chat pane.";
+    schema:url sol2:dk-solidos.js;
+    ui:icon "💬";
+    ui:label "SolidOS Chat".
+:SolidOS-data-browser
+    a ui:Plugin;
+    dct:publisher "SolidOS Team";
+    dct:source plug:solidos-browser.ttl;
+    schema:additionalProperty
+        [ schema:name "defer"; schema:value "" ],
+            [
+                schema:name "source";
+                schema:value "./dk-pod/dk/plugins/solidos/dk-solidos.html"
+            ];
+    schema:additionalType ui:Component;
+    schema:description "The SolidOS data browser, embedded on the local pod.";
+    schema:softwareHelp sol2:help.html;
+    schema:url sol2:dk-solidos.js;
+    ui:icon "https://solidproject.org/assets/img/solid-emblem.svg";
+    ui:label "SolidOS Local".
+:SolidOS-Meeting
+    a ui:Plugin;
+    dct:publisher "SolidOS Team";
+    dct:source plug:meeting.ttl;
+    schema:additionalProperty
+        [ schema:name "defer"; schema:value "" ],
+            [
+                schema:name "source";
+                schema:value "/dk-pod/solidos-apps/meetings/index.ttl#this"
+            ];
+    schema:additionalType ui:Component;
+    schema:description
+    "A Solid meeting workspace, in the SolidOS meeting pane.";
+    schema:url sol2:dk-solidos.js;
+    ui:icon "🤝";
+    ui:label "SolidOS Meeting".
+:SolidOS-Notes
+    a ui:Plugin;
+    dct:publisher "SolidOS Team";
+    dct:source plug:notes.ttl;
+    schema:additionalProperty
+        [ schema:name "defer"; schema:value "" ],
+            [
+                schema:name "source";
+                schema:value "/dk-pod/solidos-apps/notes/index.ttl#this"
+            ];
+    schema:additionalType ui:Component;
+    schema:description "A Solid notepad, in the SolidOS pad pane.";
+    schema:url sol2:dk-solidos.js;
+    ui:icon "📝";
+    ui:label "SolidOS Notes".
+:SolidOS-remote
+    a ui:Plugin;
+    dct:publisher "SolidOS Team";
+    dct:source plug:solidos-remote.ttl;
+    schema:additionalType ui:Link;
+    schema:description
+        "The upstream SolidOS data browser, with its own Solid login — browse any pod on the web.";
+    schema:url dist:browse.html;
+    ui:icon "https://solidproject.org/assets/img/solid-emblem.svg";
+    ui:label "SolidOS Remote".
+:SolidOS-Tasks
+    a ui:Plugin;
+    dct:publisher "SolidOS Team";
+    dct:source plug:task-manager.ttl;
+    schema:additionalProperty
+        [ schema:name "defer"; schema:value "" ],
+            [
+                schema:name "source";
+                schema:value "/dk-pod/solidos-apps/tasks/index.ttl#this"
+            ];
+    schema:additionalType ui:Component;
+    schema:description
+    "Your tasks — a Solid issue tracker, in the SolidOS tracker pane.";
+    schema:url sol2:dk-solidos.js;
+    ui:icon "📋";
+    ui:label "SolidOS Tasks".
+:SPARQL-Playground
+    a ui:Plugin;
+    dct:publisher "AtomGraph";
+    dct:source plug:sparql-playground.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Try out SPARQL queries.";
+    schema:url SPA:;
+    ui:icon "🔮";
+    ui:label "SPARQL Playground".
+:Spoken-Word-Internet-Archive
+    a ui:Plugin;
+    dct:conformsTo ia:music.shacl;
+    dct:publisher "Jeff Zucker";
+    dct:references inte:index.ttl;
+    dct:source plug:spoken-word.ttl;
+    schema:additionalProperty
+        [ schema:name "defer"; schema:value "" ],
+        [ schema:name "id"; schema:value "panel-spoken-word" ],
+            [
+                schema:name "source";
+                schema:value
+                    "./dk-pod/dk/plugins/ia-player/libraries/internet_archive_spoken_word/index.ttl"
+            ],
+        [ schema:name "storage-ns"; schema:value "spoken-word" ];
+    schema:additionalType ui:Component;
+    schema:description
+    "Browse and play poetry, audiobooks, and talks from the Internet Archive.";
+    schema:softwareHelp ass:ia-help.html;
+    schema:url dis:ia-player.esm.js;
+    ui:icon "🎙️";
+    ui:label "Spoken Word (Internet Archive)".
+:Standard-Notes
+    a ui:Plugin;
+    dct:publisher "Standard Notes";
+    dct:source plug:standard-notes.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Open-source encrypted notes.";
+    schema:url ap:;
+    ui:icon "https://app.standardnotes.com/favicon/apple-touch-icon.png";
+    ui:label "Standard Notes".
+:Synara-AI
+    a ui:Plugin;
+    dct:publisher "PrivateDataPod team";
+    dct:source plug:synara-ai.ttl;
+    schema:additionalType ui:Link;
+    schema:description
+    "Privacy-first AI assistant with searchable conversation logs.";
+    schema:url ai:;
+    ui:icon "https://ai.privatedatapod.com/icons/apple-touch-icon.png";
+    ui:label "Synara AI".
+:Tag-Explainer
+    a ui:Plugin;
+    dct:publisher "Tim Berners-Lee";
+    dct:source plug:solid-tag-explainer.ttl;
+    schema:additionalType ui:Link;
+    schema:description "How Solid works, explained.";
+    schema:url n1:TAGExplainerforSolid.html;
+    ui:icon "https://timbl.solidcommunity.net/favicon.ico";
+    ui:label "Tag Explainer".
+:Tech
+    a skos:Collection;
+    skos:member
+        :0data-Hello, :JSON-LD-Playground, :KeyPod, :Portable-LibreChat,
+        :RDF-Validator, :SHACL-Playground, :SPARQL-Playground, :Synara-AI;
+    skos:prefLabel "Tech".
+:Text-size
+    a ui:Plugin;
+    schema:additionalType ui:Command;
+    schema:description "Cycle the interface text size.";
+    schema:keywords "UI Controls";
+    schema:url data:cycleFontSize;
+    ui:icon "A";
+    ui:label "Text size".
+:Theme
+    a ui:Plugin;
+    schema:additionalType ui:Command;
+    schema:description "Toggle the light / dark color scheme.";
+    schema:keywords "UI Controls";
+    schema:url data:toggleTheme;
+    ui:icon "🌙";
+    ui:label "Theme".
+:Tired-Bike
+    a ui:Plugin;
+    dct:publisher "Open Hospitality Network";
+    dct:source plug:tired-bike.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Community platform for bicycle touring.";
+    schema:url tired:;
+    ui:icon "https://community.tired.bike/logo-new-open.svg";
+    ui:label "Tired Bike".
+:TodoPod
+    a ui:Plugin;
+    dct:publisher "Togaware";
+    dct:source plug:todopod.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Task lists in encrypted personal storage.";
+    schema:url <https://todopod.solidcommunity.au>;
+    ui:icon "https://todopod.solidcommunity.au/todopod/icons/Icon-192.png";
+    ui:label "TodoPod".
+:Tuta
+    a ui:Plugin;
+    dct:publisher "Tuta";
+    dct:source plug:tuta.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Open-source encrypted email.";
+    schema:url a:;
+    ui:icon "https://app.tuta.com/images/apple-touch-icon.png";
+    ui:label "Tuta".
+:UI-Controls
+    a skos:Collection;
+    skos:member :Customize, :Restart-dk, :Settings, :Text-size, :Theme;
+    skos:prefLabel "UI Controls".
+:Umai
+    a ui:Plugin;
+    dct:publisher "Noel De Martin";
+    dct:source plug:umai.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Offline-first recipe manager.";
+    schema:url <https://umai.noeldemartin.com>;
+    ui:icon "https://umai.noeldemartin.com/apple-touch-icon.png";
+    ui:label "Umai".
+:VitalStats
+    a ui:Plugin;
+    dct:publisher "PrivateDataPod";
+    dct:source plug:vitalstats.ttl;
+    schema:additionalType ui:Link;
+    schema:description "Log blood pressure, weight and other vital signs.";
+    schema:url vit:;
+    ui:icon
+    "https://vitalstats.apps.privatedatapod.com/icons/apple-touch-icon.png";
+    ui:label "VitalStats".
+:Weather
+    a ui:Plugin;
+    dct:conformsTo sha:weather-settings.shacl;
+    dct:publisher "Jeff Zucker";
+    dct:references dat:weather-settings.ttl;
+    dct:source plug:weather.ttl;
+    schema:additionalProperty
+            [
+                schema:name "source";
+                schema:value
+                "./dk-pod/dk/plugins/weather/weather-settings.ttl#Settings"
+            ];
+    schema:additionalType ui:Component;
+    schema:description
+    "Weather widget (location and units in its settings file).";
+    schema:url we:sol-weather.js;
+    ui:icon "🌤";
+    ui:label "Weather".
+:Welcome-to-my-place
+    a ui:Plugin;
+    dct:publisher "ActivityPods";
+    dct:source plug:welcome-to-my-place.ttl;
+    schema:additionalType ui:Link;
+    schema:description
+        "Community events and hospitality app that stores all data in your pod (ActivityPods).";
+    schema:keywords "Other Services";
+    schema:url wel:;
+    ui:icon "https://welcometomyplace.org/logo192.png";
+    ui:label "Welcome to my place".

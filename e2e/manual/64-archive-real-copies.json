@@ -1,0 +1,100 @@
+{
+ "name": "64-archive-real-copies",
+ "timeoutSeconds": 600,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "setConfig",
+   "patch": {
+    "issuers": [
+     {
+      "name": "Test provider",
+      "uri": "{{IDP}}"
+     }
+    ],
+    "lastIssuer": "{{IDP}}",
+    "restoreTabs": false,
+    "home": "kitchen:start"
+   }
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.guarded()",
+   "note": "port 47800 is closed for this run, and attempts are noticed"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.login('{{OTHER_WEBID}}', 'other')",
+   "note": "second test account, to see who can read the copies"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.login('{{TEST_WEBID}}')",
+   "note": "remembered login at the local test provider"
+  },
+  {
+   "do": "eval",
+   "js": "dk.accounts.setActive('{{TEST_WEBID}}'); return dk.accounts.active().webId"
+  },
+  {
+   "do": "expectLoggedIn",
+   "webId": "{{TEST_WEBID}}"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.setup('{{POD}}')",
+   "note": "temporary folders in the embedded test pod"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.realProof('{{ARCHIVE}}')",
+   "note": "the real Pod Archive proves itself"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.realSetup('{{POD}}', '{{OTHER_WEBID}}')",
+   "note": "folders with rules"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.noOtherLogin('{{IDP}}')",
+   "note": "Pod Archive Test is not logged in to another pod"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.realRoundTrip('{{POD}}')",
+   "note": "a folder with subfolders and rules, there and into a new folder"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.realSomeThere('{{POD}}')",
+   "note": "onto a folder that has some of the files"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.realOtherKeyIn('{{POD}}')",
+   "note": "another key: nothing is written"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.realOneDocument('{{POD}}')",
+   "note": "one document whose rules name files next to it"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.realGroupFolder('{{POD}}')",
+   "note": "a folder whose rules name a group file the target has already"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.realCancel('{{POD}}')",
+   "note": "cancelled halfway, there and back"
+  }
+ ]
+}

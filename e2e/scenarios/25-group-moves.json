@@ -1,0 +1,116 @@
+{
+ "name": "25-group-moves",
+ "timeoutSeconds": 240,
+ "confirmPods": true,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "setConfig",
+   "patch": {
+    "issuers": [
+     {
+      "name": "Test provider",
+      "uri": "{{IDP}}"
+     }
+    ],
+    "lastIssuer": "{{IDP}}",
+    "restoreTabs": false,
+    "home": "kitchen:start"
+   }
+  },
+  {
+   "do": "eval",
+   "note": "log in at the test provider: account test (remembered login, survives into the next scenario)",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};\nconst ready = () => dk.accounts.get('{{TEST_WEBID}}')?.status === 'ready';\nfor (let i = 0; i < 20 && !ready(); i++) await new Promise(r => setTimeout(r, 100));\nif (ready()) return 'already logged in';\ndk.tabs.go('kitchen:accounts'); (await until(() => document.querySelector('.dk-add-account'), 'add button')).click();\nawait until(() => document.querySelector('#dk-remember-password'), 'form');\nawait window.__TAURI_INTERNALS__.invoke('e2e_fill_account', { who: 'test', email: '#dk-remember-email', password: '#dk-remember-password' });\nawait until(() => document.querySelector('#dk-remember-password').value.length > 8, 'typed');\ndocument.querySelector('#dk-remember-submit').click(); await until(ready, 'login'); return 'logged in'"
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "note": "log in at the test provider: account other (remembered login, survives into the next scenario)",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};\nconst ready = () => dk.accounts.get('{{OTHER_WEBID}}')?.status === 'ready';\nfor (let i = 0; i < 20 && !ready(); i++) await new Promise(r => setTimeout(r, 100));\nif (ready()) return 'already logged in';\ndk.tabs.go('kitchen:accounts'); (await until(() => document.querySelector('.dk-add-account'), 'add button')).click();\nawait until(() => document.querySelector('#dk-remember-password'), 'form');\nawait window.__TAURI_INTERNALS__.invoke('e2e_fill_account', { who: 'other', email: '#dk-remember-email', password: '#dk-remember-password' });\nawait until(() => document.querySelector('#dk-remember-password').value.length > 8, 'typed');\ndocument.querySelector('#dk-remember-submit').click(); await until(ready, 'login'); return 'logged in'"
+  },
+  {
+   "do": "eval",
+   "note": "test helpers",
+   "js": "const L = dk.store.localBase\nconst T = window.T = {\n  L,\n  sleep: (ms) => new Promise(r => setTimeout(r, ms)),\n  async until(f, what, ms = 20000) { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await f(); if (v) return v; await T.sleep(60) } throw new Error('timed out: ' + what + ' | ' + (document.querySelector('.dk-tab-view:not([hidden])')?.innerText ?? '').slice(-500)) },\n  q: (s) => [...document.querySelectorAll(s)].find(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed'),\n  btn: (t, root = document) => [...root.querySelectorAll('button')].find(b => b.offsetParent !== null && b.textContent.trim().startsWith(t)),\n  async click(x, what) { const e = await T.until(() => { const e = typeof x === 'string' ? T.q(x) : x(); return e && !e.disabled && e }, 'click ' + (what ?? x)); e.click(); await T.sleep(80); return e },\n  set(e, v) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })) },\n  f: (u, i) => dk.accounts.fetchFor('{{TEST_WEBID}}')(u.startsWith('./') ? L + u.slice(2) : u, { cache: 'no-store', ...i }),\n  async put(u, body, type = 'text/plain') { const r = await T.f(u, { method: 'PUT', headers: { 'content-type': type }, body }); if (!r.ok) throw new Error('PUT ' + u + ' ' + r.status) },\n  status: async (u, i) => (await T.f(u, i)).status,\n  anon: async (u) => u.startsWith('{{IDP}}') ? (await window.__TAURI_INTERNALS__.invoke('e2e_idp_fetch', { url: u, method: 'GET', headers: [], bodyBase64: null })).status : (await window.fetch(u.startsWith('./') ? L + u.slice(2) : u, { credentials: 'omit', cache: 'no-store' })).status,\n  open: (q) => { dk.tabs.go('kitchen:files?' + new URLSearchParams(q)) },\n  async plan() { await T.click('.dk-file-check'); await T.until(() => T.q('.dk-file-plan'), 'plan') },\n  text: (s) => T.q(s)?.textContent.trim() ?? null,\n  async start() { await T.click('.dk-file-start') },\n  async result() { const e = await T.until(() => T.q('.dk-file-result'), 'result', 60000); return { ok: e.dataset.ok === 'true', text: e.innerText.replace(/\\s+/g, ' ') } },\n}\n\nObject.assign(T, {\n  OLD: './gm/', other: '{{OTHER_WEBID}}', nobody: 'https://nobody.example/#me',\n  u: (p) => p.startsWith('./') ? T.L + p.slice(2) : p,\n  /** The app sends a login only to pods assigned to that account, so assign the folder on the test provider for this one request. */\n  as: async (webId, p) => {\n    const u = T.u(p), folder = webId === T.other && u.startsWith('{{IDP}}') ? u.slice(0, u.lastIndexOf('/') + 1) : null;\n    if (folder) await dk.accounts.assign(folder, webId);\n    try { return (await dk.accounts.fetchFor(webId)(u, { cache: 'no-store' })).status } finally { if (folder) await dk.accounts.removeLocation(folder) }\n  },\n  team: (who) => `@prefix vcard: <http://www.w3.org/2006/vcard/ns#>. <#team> a vcard:Group; vcard:hasMember <${who}>.`,\n  acl: (file, group) => `@prefix acl: <http://www.w3.org/ns/auth/acl#>. <#o> a acl:Authorization; acl:agent <{{TEST_WEBID}}>; acl:accessTo <${file}>; acl:mode acl:Read, acl:Write, acl:Control. <#g> a acl:Authorization; acl:agentGroup <${group}>; acl:accessTo <${file}>; acl:mode acl:Read.`,\n  /** A folder with a secret file that a group may read. */\n  async src(dir, who, group = 'team.ttl#team', extra) { await T.put(dir + 'secret.txt', 'secret'); await T.put(dir + 'secret.txt.acl', T.acl('secret.txt', group), 'text/turtle'); if (who) await T.put(dir + 'team.ttl', T.team(who), 'text/turtle'); if (extra) await extra() },\n  async groupIn(p) { const u = T.u(p) + '.acl'; const t = await (await T.f(p + '.acl')).text(); const g = $rdf.graph(); $rdf.parse(t, g, u, 'text/turtle'); return g.statements.filter(s => s.predicate.value.endsWith('#agentGroup')).map(s => s.object.value).join() },\n  async move(source, target) { T.open({ source, target, action: 'move' }); await T.sleep(200); await T.plan(); await T.start(); return T.result() },\n  /** Statuses for the owner and the second account; the second one must be refused (403) while logged in. 401 would mean that no login was sent. */\n  async locked(p, owner = 200) { const s = [await T.as('{{TEST_WEBID}}', p), await T.as(T.other, p)]; if (s[0] !== owner || ![403, 404].includes(s[1])) throw new Error(p + ': owner, second account = ' + s.join()); return 'owner ' + s[0] + ', second account ' + s[1] },\n  async opened(p) { const s = [await T.as('{{TEST_WEBID}}', p), await T.as(T.other, p)]; if (s.join() !== '200,200') throw new Error(p + ': owner, second account = ' + s.join()); return 'owner 200, second account 200' },\n})"
+  },
+  {
+   "do": "eval",
+   "note": "the server does follow groups: a member gets in, others do not",
+   "js": "await T.src('./gm/ctl/', T.other); const a = await T.opened('./gm/ctl/secret.txt'); await T.put('./gm/ctl/team.ttl', T.team(T.nobody), 'text/turtle'); return a + '; no longer a member: ' + await T.locked('./gm/ctl/secret.txt')"
+  },
+  {
+   "do": "eval",
+   "note": "move with the group file: the member keeps access at the new address",
+   "js": "await T.src('./gm/a/', T.other); const r = await T.move('./gm/a/', './gm/a2/'); if (!r.ok) throw new Error(r.text);\nconst g = await T.groupIn('./gm/a2/secret.txt'); if (g !== T.L + 'gm/a2/team.ttl#team' || await T.status('./gm/a/') !== 404) throw new Error(g); return await T.opened('./gm/a2/secret.txt')"
+  },
+  {
+   "do": "eval",
+   "note": "another group file is kept, and it lists the second account: rules and file are not copied",
+   "js": "await T.src('./gm/b/', T.nobody); await T.put('./gm/b2/team.ttl', T.team(T.other), 'text/turtle');\nconst r = await T.move('./gm/b/', './gm/b2/'); if (r.ok || !/team\\.ttl/.test(r.text)) throw new Error(r.text);\nconst s = [await T.locked('./gm/b2/secret.txt', 404), await T.locked('./gm/b/secret.txt')].join(' | '); return s + ' | ' + r.text.slice(0, 180)"
+  },
+  {
+   "do": "screenshot",
+   "name": "25-group-kept-light",
+   "wait": 400
+  },
+  {
+   "do": "eval",
+   "note": "... and that file would have let the second account in (control)",
+   "js": "await T.src('./gm/b2/', null); return await T.opened('./gm/b2/secret.txt')"
+  },
+  {
+   "do": "eval",
+   "note": "the group file is not part of the move: rules keep naming it, the target's file gives nothing",
+   "js": "await T.src('./gm/c/', T.nobody); await T.put('./gm/c2/team.ttl', T.team(T.other), 'text/turtle');\nconst r = await T.move('./gm/c/secret.txt', './gm/c2/secret.txt'); if (!r.ok) throw new Error(r.text);\nconst g = await T.groupIn('./gm/c2/secret.txt'); if (g !== T.L + 'gm/c/team.ttl#team') throw new Error(g); return await T.locked('./gm/c2/secret.txt')"
+  },
+  {
+   "do": "eval",
+   "note": "... and its real members still get in",
+   "js": "await T.put('./gm/c/team.ttl', T.team(T.other), 'text/turtle'); await T.put('./gm/c2/team.ttl', T.team(T.nobody), 'text/turtle'); return await T.opened('./gm/c2/secret.txt')"
+  },
+  {
+   "do": "eval",
+   "note": "a member named in a neighbouring card, another card is kept: rules and file are not copied",
+   "js": "await T.src('./gm/d/', 'card#me', undefined, () => T.put('./gm/d/card', '<#me> <http://xmlns.com/foaf/0.1/name> \"Ann\".', 'text/turtle')); await T.put('./gm/d2/card', '<#me> <http://xmlns.com/foaf/0.1/name> \"Mallory\".', 'text/turtle');\nconst r = await T.move('./gm/d/', './gm/d2/'); if (r.ok || !/card/.test(r.text)) throw new Error(r.text); return await T.locked('./gm/d2/secret.txt', 404) + ' | ' + r.text.slice(0, 160)"
+  },
+  {
+   "do": "eval",
+   "note": "to the other server: a relative address there means the second account; the group stays behind",
+   "js": "const css = '{{IDP}}test/gm-e/'; const rel = '../../other/profile/card#me'; if (new URL(rel, css + 'team.ttl').href !== T.other) throw new Error('the test address is wrong');\nawait T.src('./gm/e/', rel); const r = await T.move('./gm/e/', css); if (!r.ok || !/would mean other people/.test(r.text)) throw new Error(r.text);\nconst g = await T.groupIn(css + 'secret.txt'); if (g !== T.L + 'gm/e/team.ttl#team' || await T.status('./gm/e/team.ttl') !== 200) throw new Error(g); return await T.locked(css + 'secret.txt')"
+  },
+  {
+   "do": "screenshot",
+   "name": "25-group-stays-light",
+   "wait": 400
+  },
+  {
+   "do": "eval",
+   "note": "... and the copied group file would have let the second account in (control)",
+   "js": "const css = '{{IDP}}test/gm-e/'; await T.put(css + 'team.ttl', T.team('../../other/profile/card#me'), 'text/turtle');\n// This server reads group files without a login, so the file has to be public.\nawait T.put(css + 'team.ttl.acl', '@prefix acl: <http://www.w3.org/ns/auth/acl#>. <#o> a acl:Authorization; acl:agent <{{TEST_WEBID}}>; acl:accessTo <team.ttl>; acl:mode acl:Read, acl:Write, acl:Control. <#p> a acl:Authorization; acl:agentClass <http://xmlns.com/foaf/0.1/Agent>; acl:accessTo <team.ttl>; acl:mode acl:Read.', 'text/turtle');\nawait T.put(css + 'secret.txt.acl', T.acl('secret.txt', 'team.ttl#team'), 'text/turtle'); return await T.opened(css + 'secret.txt')"
+  },
+  {
+   "do": "eval",
+   "note": "a person whose card moves: the report says that access is lost",
+   "js": "await T.src('./gm/f/', T.nobody, 'team.ttl#team', async () => { await T.put('./gm/f/ann', '<#me> <http://xmlns.com/foaf/0.1/name> \"Ann\".', 'text/turtle'); await T.put('./gm/f/note.txt', 'n'); await T.put('./gm/f/note.txt.acl', T.acl('note.txt', 'team.ttl#team').replace('acl:agentGroup <team.ttl#team>', 'acl:agent <ann#me>'), 'text/turtle') });\nconst r = await T.move('./gm/f/', './gm/f2/'); if (!r.ok || !/gm\\/f\\/ann#me was moved to .*loses access/.test(r.text)) throw new Error(r.text); return r.text.slice(-260)"
+  },
+  {
+   "do": "screenshot",
+   "name": "25-card-moved-light",
+   "wait": 400
+  },
+  {
+   "do": "theme",
+   "appearance": "system"
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:start"
+  }
+ ]
+}

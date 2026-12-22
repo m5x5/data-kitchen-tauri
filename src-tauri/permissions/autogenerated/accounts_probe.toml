@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-accounts-probe"
+description = "Enables the accounts_probe command without any pre-configured scope."
+commands.allow = ["accounts_probe"]
+
+[[permission]]
+identifier = "deny-accounts-probe"
+description = "Denies the accounts_probe command without any pre-configured scope."
+commands.deny = ["accounts_probe"]

@@ -1,0 +1,19 @@
+{
+ "name": "23-basics-restart",
+ "timeoutSeconds": 90,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "eval",
+   "note": "bookmarks after a restart: added, renamed and moved ones there, the removed one gone",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<10000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,80))}throw new Error('timed out: '+m)}; const vis=e=>e&&e.offsetParent!==null; const view=()=>document.querySelector('.dk-tab-view:not([hidden])'); const btn=(l,root=document)=>[...root.querySelectorAll('button')].find(b=>vis(b)&&(b.getAttribute('aria-label')===l||b.textContent.trim()===l)); const press=async(l,root)=>{(await until(()=>{const b=btn(l,typeof root==='function'?root():root);return b&&!b.disabled&&b},'button '+l)).click();await new Promise(r=>setTimeout(r,150))}; const at=()=>dk.tabs.current.history.current; const L=dk.store.localBase; const uris=()=>dk.store.config.bookmarks.map(b=>b.uri); const bar=()=>[...document.querySelectorAll('.dk-bookmarks-bar button')].map(b=>b.textContent.trim()); const row=u=>until(()=>[...document.querySelectorAll('tr[data-bookmark]')].find(r=>vis(r)&&r.dataset.bookmark===u),'row '+u); const type=(e,v,ev='input')=>{e.value=v;e.dispatchEvent(new Event(ev,{bubbles:true}))};\n\nconst u=uris(), b=bar(); const a=u.indexOf('@foaf:Person'); if(a<0||u[a+1]!=='./public/test.ttl'||u.includes('./public/README.txt')) throw new Error(u.join(' ')); if(b[a]!=='Zweites'||b[a+1]!=='Größe & Übung') throw new Error(b.join(' | '));\ndk.tabs.go('kitchen:bookmarks'); if((await row('./public/test.ttl')).querySelector('[aria-label=Label]').value!=='Größe & Übung') throw new Error('label'); return b.join(' | ')"
+  },
+  {
+   "do": "screenshot",
+   "name": "23-bookmarks-after-restart",
+   "wait": 600
+  }
+ ]
+}

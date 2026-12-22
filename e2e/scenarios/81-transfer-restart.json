@@ -1,0 +1,142 @@
+{
+ "name": "81-transfer-restart",
+ "timeoutSeconds": 360,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "eval",
+   "note": "log in at the test provider: account test (remembered login, survives into the next scenario)",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};\nconst ready = () => dk.accounts.get('{{TEST_WEBID}}')?.status === 'ready';\nfor (let i = 0; i < 20 && !ready(); i++) await new Promise(r => setTimeout(r, 100));\nif (ready()) return 'already logged in';\ndk.tabs.go('kitchen:accounts'); (await until(() => document.querySelector('.dk-add-account'), 'add button')).click();\nawait until(() => document.querySelector('#dk-remember-password'), 'form');\nawait window.__TAURI_INTERNALS__.invoke('e2e_fill_account', { who: 'test', email: '#dk-remember-email', password: '#dk-remember-password' });\nawait until(() => document.querySelector('#dk-remember-password').value.length > 8, 'typed');\ndocument.querySelector('#dk-remember-submit').click(); await until(ready, 'login'); return 'logged in'"
+  },
+  {
+   "do": "eval",
+   "note": "log in at the test provider: account other (remembered login, survives into the next scenario)",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};\nconst ready = () => dk.accounts.get('{{OTHER_WEBID}}')?.status === 'ready';\nfor (let i = 0; i < 20 && !ready(); i++) await new Promise(r => setTimeout(r, 100));\nif (ready()) return 'already logged in';\ndk.tabs.go('kitchen:accounts'); (await until(() => document.querySelector('.dk-add-account'), 'add button')).click();\nawait until(() => document.querySelector('#dk-remember-password'), 'form');\nawait window.__TAURI_INTERNALS__.invoke('e2e_fill_account', { who: 'other', email: '#dk-remember-email', password: '#dk-remember-password' });\nawait until(() => document.querySelector('#dk-remember-password').value.length > 8, 'typed');\ndocument.querySelector('#dk-remember-submit').click(); await until(ready, 'login'); return 'logged in'"
+  },
+  {
+   "do": "eval",
+   "note": "test helpers",
+   "js": "\nconst L = dk.store.localBase\nconst T = window.T = {\n  L, O: '{{IDP}}other/',\n  sleep: (ms) => new Promise(r => setTimeout(r, ms)),\n  view: () => document.querySelector('.dk-tab-view:not([hidden])') ?? document.body,\n  async until(f, what, ms = 30000) { const t = Date.now(); while (Date.now() - t < ms) { const v = await f(); if (v) return v; await T.sleep(60) } throw new Error('timed out: ' + what + ' | ' + document.body.innerText.slice(-700)) },\n  shown: (e) => e && (e.offsetParent !== null || getComputedStyle(e).position === 'fixed'),\n  q: (s) => [...document.querySelectorAll(s)].find(T.shown),\n  btn: (t) => [...document.querySelectorAll('button')].find(b => T.shown(b) && !b.disabled && b.textContent.trim().startsWith(t)),\n  async press(t) { (await T.until(() => T.btn(t), 'button ' + t)).click(); await T.sleep(60) },\n  async click(s) { (await T.until(() => { const e = T.q(s); return e && !e.disabled && e }, s)).click(); await T.sleep(60) },\n  async type(s, v) { const e = await T.until(() => T.q(s), s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); await T.sleep(120) },\n  see: (t, ms) => T.until(() => document.body.innerText.includes(t), t, ms),\n  u: (p) => p.startsWith('./') ? L + p.slice(2) : p,\n  f: (p, i) => dk.accounts.fetchFor(T.u(p).startsWith(T.O) ? '{{OTHER_WEBID}}' : '{{TEST_WEBID}}')(T.u(p), { cache: 'no-store', ...i }),\n  async put(p, body, type = 'text/plain') { const r = await T.f(p, { method: 'PUT', headers: { 'content-type': type }, body }); if (!r.ok) throw new Error('PUT ' + p + ' ' + r.status + ' ' + await r.text()) },\n  async del(p) { const r = await T.f(p, { method: 'DELETE' }); if (!r.ok) throw new Error('DELETE ' + p + ' ' + r.status) },\n  text: async (p) => (await T.f(p)).text(),\n  status: async (p) => (await T.f(p)).status,\n  anon: async (p) => T.u(p).startsWith('{{IDP}}') ? (await window.__TAURI_INTERNALS__.invoke('e2e_idp_fetch', { url: T.u(p), method: 'GET', headers: [], bodyBase64: null })).status : (await window.fetch(T.u(p), { credentials: 'omit', cache: 'no-store' })).status,\n  rules: (subject, webId, open) => `@prefix acl: <http://www.w3.org/ns/auth/acl#>. <#o> a acl:Authorization; acl:agent <${webId}>; acl:accessTo <${subject}>; ${subject.endsWith('/') ? `acl:default <${subject}>;` : ''} acl:mode acl:Read, acl:Write, acl:Control.` + (open ? ` <#p> a acl:Authorization; acl:agentClass <http://xmlns.com/foaf/0.1/Agent>; acl:accessTo <${subject}>; acl:mode acl:Read.` : ''),\n  same(what, have, want) { if (JSON.stringify(have) !== JSON.stringify(want)) throw new Error(what + ': ' + JSON.stringify(have) + ', expected ' + JSON.stringify(want)); return what + ' ok' },\n  /** What is stored in the app's own database. */\n  db: (table) => new Promise((ok, no) => { const r = indexedDB.open('dk-transfer', 1); r.onerror = () => no(r.error); r.onsuccess = () => { const q = r.result.transaction(table).objectStore(table).getAll(); q.onsuccess = () => { r.result.close(); ok(q.result) }; q.onerror = () => no(q.error) } }),\n  tags: (dir, names) => Promise.all(names.map(async (n) => (await T.f(dir + n + '.txt', { method: 'HEAD' })).headers.get('etag'))),\n  /** Press \"Sync now\", wait for the end of that run, and return what is stored about it. */\n  async sync() { const at = (await T.db('pairs'))[0].last.at; await T.click('.dk-sync-now'); return T.until(async () => { const [p] = await T.db('pairs'); return p.last.at > at && !T.btn('Cancel') && p }, 'end of the sync', 60000) },\n  noCheckFiles: async (...folders) => { for (const f of folders) if ((await T.text(f)).includes('data-kitchen-check')) throw new Error('check file left in ' + f) },\n}; return L"
+  },
+  {
+   "do": "eval",
+   "note": "only the check file that the app had recorded is removed after the start",
+   "js": "const n = (x) => T.O + 'inbox/data-kitchen-check-' + x + 'cbd5e-6e0c-4b0a-9f0e-3a4d1c2b5a69.txt'; await T.until(async () => await T.status(n('0b6')) === 404, 'sweep'); return T.same('others stay, records', [await T.status(n('1b6')), (await T.db('checks')).length], [200, 0])"
+  },
+  {
+   "do": "eval",
+   "note": "the list survived the restart",
+   "js": "dk.tabs.go('kitchen:transfer?view=sync'); await T.until(() => T.q('.dk-sync-pair[data-state=ok]'), 'pair', 60000); return T.q('.dk-sync-pair').innerText.replace(/\\s+/g, ' ')"
+  },
+  {
+   "do": "eval",
+   "note": "edits on both sides and a deletion, while another holder has the pair's lock: no run",
+   "js": "\nawait T.put('./tr/notes/doc.ttl', (await T.text('./tr/notes/doc.ttl')).replace(/\"n\"/, '\"from the local pod\"'), 'text/turtle'); const o = T.O + 'tr/notes/doc.ttl'; await T.put(o, (await T.text(o)).replace(/\"red\"/, '\"blue\"'), 'text/turtle');\nawait T.del('./tr/notes/gone.txt'); await T.del(T.O + 'tr/notes/two.txt'); await T.put(T.O + 'tr/notes/one.txt', 'one, edited there');\nconst [p] = await T.db('pairs'); let free; const held = new Promise(ok => navigator.locks.request('dk-sync-' + p.id, () => { ok(); return new Promise(r => { free = r }) })); await held;\nawait T.click('.dk-sync-now'); await T.sleep(3000); T.same('not run', await T.text('./tr/notes/one.txt'), 'one'); free(); return 'the lock was respected'"
+  },
+  {
+   "do": "eval",
+   "note": "sync now: merged, deleted, copied",
+   "js": "\nawait T.sleep(300); await T.click('.dk-sync-now'); await T.until(async () => await T.text('./tr/notes/one.txt') === 'one, edited there', 'copied', 60000); await T.until(() => T.q('.dk-sync-pair[data-state=ok]'), 'in sync', 60000);\nfor (const p of ['./tr/notes/doc.ttl', T.O + 'tr/notes/doc.ttl']) { const g = $rdf.graph(); $rdf.parse(await T.text(p), g, T.u(p), 'text/turtle'); T.same(p, ['name', 'colour', 'size'].map(k => g.each($rdf.sym(T.u(p) + '#it'), $rdf.sym('http://ex.org/' + k)).map(x => x.value).join()), ['from the local pod', 'blue', '1']) }\nreturn T.same('deletion', [await T.status(T.O + 'tr/notes/gone.txt'), await T.status('./tr/notes/gone.txt')], [404, 404])"
+  },
+  {
+   "do": "eval",
+   "note": "only what was edited has changed: new ETags after the restart are no edits",
+   "js": "const [p] = await T.db('pairs'); return T.same('changes', p.last.items.map(i => i.path + ' ' + i.action).sort(), ['doc.ttl merged', 'gone.txt deleted-on-b', 'one.txt copied-b-to-a', 'two.txt deleted-on-a'])"
+  },
+  {
+   "do": "eval",
+   "note": "show the changes",
+   "js": "T.q('.dk-sync-pair details').open = true; return T.q('.dk-sync-pair').innerText.replace(/\\s+/g, ' ').slice(0, 290)"
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "screenshot",
+   "name": "81-sync-changes-light",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "81-sync-changes-dark",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "note": "three files written in this session and synced",
+   "js": "for (const f of ['r1', 'r2', 'r3']) await T.put('./tr/notes/' + f + '.txt', f); await T.sync(); window.tags = await T.tags('./tr/notes/', ['r1', 'r2', 'r3']); return T.same('there', await T.status(T.O + 'tr/notes/r3.txt'), 200)"
+  },
+  {
+   "do": "podRestart",
+   "note": "the embedded pod really restarts"
+  },
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "eval",
+   "note": "one edited and one deleted in the other pod only: one copy, one deletion, no conflict copy",
+   "js": "\nconst now = await T.tags('./tr/notes/', ['r1', 'r2', 'r3']); if (now.some((t, i) => t === window.tags[i])) throw new Error('the pod kept its ETags, so this tests nothing: ' + now);\nawait T.put(T.O + 'tr/notes/r1.txt', 'edited there'); await T.del(T.O + 'tr/notes/r2.txt'); const p = await T.sync();\nT.same('changes', p.last.items.map(i => i.path + ' ' + i.action).sort(), ['r1.txt copied-b-to-a', 'r2.txt deleted-on-a']);\nfor (const f of ['./tr/notes/', T.O + 'tr/notes/']) if (/conflict/.test(await T.text(f))) throw new Error('conflict copy in ' + f);\nreturn T.same('files', [await T.text('./tr/notes/r1.txt'), await T.status('./tr/notes/r2.txt'), await T.text(T.O + 'tr/notes/r3.txt')], ['edited there', 404, 'r3'])"
+  },
+  {
+   "do": "podRestart",
+   "note": "and once more"
+  },
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "eval",
+   "note": "nothing to do: no file is written on either side",
+   "js": "\nconst names = ['r1', 'r3', 'one', 'keep1', 'keep2']; const before = [await T.tags('./tr/notes/', names), await T.tags(T.O + 'tr/notes/', names)]; const p = await T.sync();\nT.same('tags', [await T.tags('./tr/notes/', names), await T.tags(T.O + 'tr/notes/', names)], before); return T.same('no newer changes', [p.last.items.length, p.last.failed, p.error, p.review], [2, 0, null, null])"
+  },
+  {
+   "do": "eval",
+   "note": "by itself after a minute",
+   "js": "const s = T.q('.dk-sync-pair select'); s.value = '1'; s.dispatchEvent(new Event('change', { bubbles: true })); await T.sleep(300); const t = Date.now(); await T.put('./tr/notes/auto.txt', 'by itself'); await T.until(async () => await T.status(T.O + 'tr/notes/auto.txt') === 200, 'automatic sync', 110000); return Math.round((Date.now() - t) / 1000) + ' s'"
+  },
+  {
+   "do": "eval",
+   "note": "almost everything gone on one side: asks and deletes nothing",
+   "js": "\nawait T.until(() => T.q('.dk-sync-pair[data-state=ok]'), 'ok'); for (const f of ['one.txt', 'r1.txt', 'r3.txt', 'keep1.txt', 'keep2.txt', 'auto.txt', 'doc.ttl']) await T.del(T.O + 'tr/notes/' + f);\nif (T.q('.dk-sync-now')) await T.click('.dk-sync-now'); await T.until(() => T.q('.dk-sync-pair[data-state=review]'), 'review', 60000); T.same('local', [await T.status('./tr/notes/one.txt'), await T.status('./tr/notes/doc.ttl')], [200, 200]);\nawait T.click('.dk-sync-review'); const e = await T.until(() => T.q('.dk-sync-preview'), 'preview', 60000); if (!/Will be deleted in the local pod: 7/.test(e.innerText)) throw new Error(e.innerText); return e.innerText.replace(/\\s+/g, ' ').slice(0, 290)"
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "screenshot",
+   "name": "81-sync-review-light",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "81-sync-review-dark",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "note": "stop syncing: nothing is deleted, nothing stays stored",
+   "js": "\nawait T.press('Back'); await T.click('.dk-sync-stop'); await T.see('Nothing is deleted.'); await T.click('[data-yes=dk-sync-confirm]'); await T.see('No folder is synced yet.');\nreturn T.same('left', [await T.status('./tr/notes/one.txt'), (await T.db('pairs')).length, (await T.db('state')).length, (await T.db('base')).length], [200, 0, 0, 0])"
+  }
+ ]
+}

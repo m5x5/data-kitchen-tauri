@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#5b21b6"/>
+    </linearGradient>
+    <linearGradient id="pot" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#ede9fe"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="4"/>
+  <!-- steam = a small linked-data graph -->
+  <g stroke="#ffffff" stroke-width="22" stroke-linecap="round" fill="none" opacity=".95">
+    <line x1="400" y1="330" x2="512" y2="250"/>
+    <line x1="512" y1="250" x2="624" y2="330"/>
+    <line x1="400" y1="330" x2="624" y2="330"/>
+  </g>
+  <g fill="#ffffff">
+    <circle cx="400" cy="330" r="42"/>
+    <circle cx="512" cy="250" r="42"/>
+    <circle cx="624" cy="330" r="42"/>
+  </g>
+  <!-- pot -->
+  <rect x="250" y="440" width="524" height="40" rx="20" fill="url(#pot)"/>
+  <path d="M290 500 H734 V640 a120 120 0 0 1 -120 120 H410 a120 120 0 0 1 -120 -120 Z" fill="url(#pot)"/>
+  <rect x="196" y="540" width="110" height="38" rx="19" fill="url(#pot)"/>
+  <rect x="718" y="540" width="110" height="38" rx="19" fill="url(#pot)"/>
+</svg>

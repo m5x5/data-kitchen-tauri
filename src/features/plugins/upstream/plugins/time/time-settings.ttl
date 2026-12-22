@@ -1,0 +1,10 @@
+@prefix schema: <http://schema.org/> .
+@prefix wd: <http://www.wikidata.org/entity/> .
+@prefix foaf:   <http://xmlns.com/foaf/0.1/> .
+@prefix :       <#> .
+
+<> a wd:Q1193846 ;
+   foaf:primaryTopic <#Settings> .
+
+<#Settings>
+  schema:timezone "Asia/Kolkata" .

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-pod-reveal-folder"
+description = "Enables the pod_reveal_folder command without any pre-configured scope."
+commands.allow = ["pod_reveal_folder"]
+
+[[permission]]
+identifier = "deny-pod-reveal-folder"
+description = "Denies the pod_reveal_folder command without any pre-configured scope."
+commands.deny = ["pod_reveal_folder"]

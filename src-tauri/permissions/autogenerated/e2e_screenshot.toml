@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-e2e-screenshot"
+description = "Enables the e2e_screenshot command without any pre-configured scope."
+commands.allow = ["e2e_screenshot"]
+
+[[permission]]
+identifier = "deny-e2e-screenshot"
+description = "Denies the e2e_screenshot command without any pre-configured scope."
+commands.deny = ["e2e_screenshot"]

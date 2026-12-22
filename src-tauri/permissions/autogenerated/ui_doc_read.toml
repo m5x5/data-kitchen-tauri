@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ui-doc-read"
+description = "Enables the ui_doc_read command without any pre-configured scope."
+commands.allow = ["ui_doc_read"]
+
+[[permission]]
+identifier = "deny-ui-doc-read"
+description = "Denies the ui_doc_read command without any pre-configured scope."
+commands.deny = ["ui_doc_read"]

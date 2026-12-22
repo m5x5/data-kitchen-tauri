@@ -1,0 +1,72 @@
+[package]
+name = "data-kitchen"
+version = "2.1.0"
+description = "Data Kitchen: the SolidOS databrowser as a native desktop app"
+authors = ["Data Kitchen contributors"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.80"
+
+[lib]
+name = "data_kitchen_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["devtools"] }
+tauri-plugin-localhost = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip", "brotli", "cookies", "json"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "net", "sync"] }
+base64 = "0.22"
+url = "2"
+libc = "0.2"
+fs2 = "0.4"
+log = "0.4"
+sha2 = "0.10"
+# Remembered logins (accounts/): DPoP signatures; same version as rustls uses.
+ring = "0.17"
+http = "1"
+# Local music (music.rs): tag reader and native folder dialog.
+lofty = "0.22"
+rfd = { version = "0.16", default-features = false }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+security-framework = "3"
+# Web pages in native views (web.rs); same versions as wry's.
+block2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPanel", "NSSavePanel", "NSOpenPanel", "NSResponder", "NSView", "NSWindow", "NSApplication", "NSBox", "NSTextField", "NSControl", "NSColor", "NSFont", "NSGraphics"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSDate", "NSError", "NSGeometry", "NSString", "NSURL", "NSURLAuthenticationChallenge", "NSURLCredential", "NSURLProtectionSpace", "NSURLRequest", "NSURLResponse", "NSURLSession", "NSUUID", "NSSet", "NSValue"] }
+objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-app-kit", "objc2-core-foundation", "WKContentRuleList", "WKContentRuleListStore", "WKFrameInfo", "WKNavigation", "WKNavigationAction", "WKNavigationDelegate", "WKNavigationResponse", "WKOpenPanelParameters", "WKPreferences", "WKSecurityOrigin", "WKUIDelegate", "WKUserContentController", "WKWebView", "WKWebViewConfiguration", "WKWebsiteDataStore", "WKWindowFeatures"] }
+
+# Web tabs as Tauri child webviews (web/child.rs). Tauri's `unstable` feature also changes how the main
+# window is built, so on macOS it stays off unless the feature `web-child` asks for it.
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+tauri = { version = "2", features = ["unstable"] }
+
+[target.'cfg(any(target_os = "linux", target_os = "dragonfly", target_os = "freebsd", target_os = "netbsd", target_os = "openbsd"))'.dependencies]
+webkit2gtk = { version = "3", features = ["v2_40"] }
+
+[dev-dependencies]
+regex = "1"
+tempfile = "3"
+
+[profile.release]
+codegen-units = 4
+lto = "thin"
+opt-level = "s"
+strip = true
+panic = "abort"
+
+[features]
+# End-to-end test mode (DK_E2E=…). Compiled into test builds only, never into the shipped app:
+# scripts/e2e.sh builds with --features e2e, `tauri build` does not. scripts/check-release.sh verifies.
+e2e = []
+# Tests of the child webview backend on macOS (scripts/e2e-web.sh). Never in the released Mac app.
+web-child = ["tauri/unstable"]

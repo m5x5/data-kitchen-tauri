@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-edit-read"
+description = "Enables the edit_read command without any pre-configured scope."
+commands.allow = ["edit_read"]
+
+[[permission]]
+identifier = "deny-edit-read"
+description = "Denies the edit_read command without any pre-configured scope."
+commands.deny = ["edit_read"]

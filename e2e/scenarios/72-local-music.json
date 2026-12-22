@@ -1,0 +1,58 @@
+{
+ "name": "72-local-music",
+ "timeoutSeconds": 300,
+ "steps": [
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:music"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\n(await until(()=>$$('[role=radio]').find(b=>b.textContent==='On this Mac'),'tab')).click();(await until(()=>$('.dk-import:not([disabled])'),'import')).click();const n=await until(()=>$$('.dk-albums [role=option]').length,'albums');await pick('.dk-albums','Tones');const t=await until(()=>$$('.dk-track').map(x=>x.textContent).join(' | '),'tracks');const img=await until(()=>{const i=$('section[aria-label=Album] img');return i?.complete&&i.naturalWidth},'cover');return `${n} albums; ${t}; cover ${img}px`",
+   "note": "import a folder: tags and cover"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nP().setMuted(true);$('section[aria-label=Album] button').click();const a=await until(()=>P().state==='playing'&&P().time>0.3&&P().time,'playing (state '+P().state+', '+P().error+')',45000);await sleep(3000);const b=P().time;if(b-a<2)throw new Error('position stands still: '+a+' '+b);P().seek(15);await sleep(1500);const c=P().time;if(c<15)throw new Error('seek '+c);return `mp3 ${a.toFixed(1)}→${b.toFixed(1)}, after seek ${c.toFixed(1)} of ${P().duration}`",
+   "note": "play a local MP3 and seek (range requests)"
+  },
+  {
+   "do": "screenshot",
+   "name": "music-local-light",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "music-local-dark",
+   "wait": 900
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nP().next();const a=await until(()=>P().state==='playing'&&P().time>0.3&&P().time,'playing (state '+P().state+', '+P().error+')',45000);await sleep(3000);const b=P().time;if(b-a<2)throw new Error('position stands still: '+a+' '+b);return P().current.title",
+   "note": "play a local M4A with umlauts"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nconst u=P().current.url;const base=u.slice(0,u.indexOf('/file/')+6);const out=[];for(const p of ['../../../../etc/hosts','..%2f..%2f..%2fetc%2fhosts','%2fetc%2fhosts','README.txt','.']){const a=new Audio();const r=await new Promise(res=>{a.onerror=()=>res('refused');a.onloadedmetadata=()=>res('LOADED');a.src=base+p;setTimeout(()=>res('no answer'),3000)});let f;try{const x=await fetch(base+p);f=x.status}catch{f='blocked'}out.push(p+': '+r+'/'+f)}if(out.some(x=>/LOADED|200/.test(x)))throw new Error(out.join(', '));return out.join(', ')",
+   "note": "path escapes and other files are refused"
+  },
+  {
+   "do": "eval",
+   "js": "const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,what,t=30000)=>{const e=Date.now()+t;for(;;){let v;try{v=await f()}catch{}if(v)return v;if(Date.now()>e)throw new Error('timed out: '+what);await sleep(120)}};\nconst page=()=>[...document.querySelectorAll('.dk-tab-view')].find(v=>!v.hidden);const $=s=>page().querySelector(s);const $$=s=>[...page().querySelectorAll(s)];\nconst type=(el,v)=>{el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};const button=t=>$$('button').find(b=>b.textContent.trim()===t);const P=()=>dk.player;\nconst pick=(sel,t)=>until(()=>{const b=$$(sel+' [role=option]').find(b=>b.textContent.includes(t));if(b)b.click();return b},'row '+t);\nP().clear();const f=await __TAURI_INTERNALS__.invoke('music_folders');await __TAURI_INTERNALS__.invoke('music_remove_folder',{id:f[0].id});return (await __TAURI_INTERNALS__.invoke('music_folders')).length",
+   "note": "folder removed",
+   "expect": 0
+  }
+ ]
+}

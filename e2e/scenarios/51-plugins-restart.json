@@ -1,0 +1,70 @@
+{
+ "name": "51-plugins-restart",
+ "timeoutSeconds": 120,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "eval",
+   "note": "changes survive a restart",
+   "js": "const q=(s,r=document)=>r.querySelector(s); const qa=(s,r=document)=>[...r.querySelectorAll(s)]; const wait=(ms)=>new Promise(r=>setTimeout(r,ms));\nconst until=async(f,w,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){const v=await f();if(v)return v;await wait(60)}throw new Error('waiting for '+w)};\nconst page=()=>dk.tabs.current.wrap; const bar=()=>q('.dk-plugin-bar');\nconst row=(l,kind='item')=>qa(`[data-row=\"${kind}\"]`,page()).find(e=>e.dataset.label===l);\nconst tree=(l)=>qa('[role=tree]',page()).find(e=>e.getAttribute('aria-label')===l); const names=(el)=>qa(':scope > li > [data-row]',el).map(e=>e.dataset.label);\nconst key=async(k,o={})=>{document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true,...o}));await wait(120)};\nconst pe=(t,el,x,y)=>el.dispatchEvent(new PointerEvent(t,{clientX:x,clientY:y,button:0,bubbles:true,cancelable:true}));\nconst drag=async(from,to,r=0.5)=>{const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();pe('pointerdown',from,a.left+20,a.top+a.height/2);pe('pointermove',window,a.left+40,a.top+a.height/2);await wait(60);const x=b.left+60,y=b.top+b.height*r;pe('pointermove',window,x,y);await wait(150);if(window.__hold)return;pe('pointerup',window,x,y);await wait(250)};\nconst type=async(el,v)=>{el.focus();const p=el.tagName==='TEXTAREA'?HTMLTextAreaElement:HTMLInputElement;Object.getOwnPropertyDescriptor(p.prototype,'value').set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));await wait(120)};\nconst pick=async(el,l)=>{const o=[...el.options].find(o=>o.textContent.trim()===l);if(!o)throw new Error('no option '+l+': '+[...el.options].map(o=>o.textContent).join('|'));el.value=o.value;el.dispatchEvent(new Event('change',{bubbles:true}));await wait(200)};\nconst btn=(t,r=document)=>qa('button',r).find(b=>b.textContent.trim()===t); const file=(p)=>dk.ui_read?dk.ui_read(p):window.__TAURI_INTERNALS__.invoke('ui_doc_read',{path:p});\nawait until(()=>bar(),'bar'); return [qa('[data-menu-button]',bar()).map(b=>b.dataset.menuButton),q('.dk-quick',bar()).getAttribute('aria-label')]",
+   "expect": [
+    [
+     "Pods",
+     "Wellbeing",
+     "Media",
+     "Apps",
+     "About Solid",
+     "Dev Tools",
+     "My tools"
+    ],
+    "Penny"
+   ]
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:customize"
+  },
+  {
+   "do": "eval",
+   "note": "restore defaults, with the catalog",
+   "js": "const q=(s,r=document)=>r.querySelector(s); const qa=(s,r=document)=>[...r.querySelectorAll(s)]; const wait=(ms)=>new Promise(r=>setTimeout(r,ms));\nconst until=async(f,w,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){const v=await f();if(v)return v;await wait(60)}throw new Error('waiting for '+w)};\nconst page=()=>dk.tabs.current.wrap; const bar=()=>q('.dk-plugin-bar');\nconst row=(l,kind='item')=>qa(`[data-row=\"${kind}\"]`,page()).find(e=>e.dataset.label===l);\nconst tree=(l)=>qa('[role=tree]',page()).find(e=>e.getAttribute('aria-label')===l); const names=(el)=>qa(':scope > li > [data-row]',el).map(e=>e.dataset.label);\nconst key=async(k,o={})=>{document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true,...o}));await wait(120)};\nconst pe=(t,el,x,y)=>el.dispatchEvent(new PointerEvent(t,{clientX:x,clientY:y,button:0,bubbles:true,cancelable:true}));\nconst drag=async(from,to,r=0.5)=>{const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();pe('pointerdown',from,a.left+20,a.top+a.height/2);pe('pointermove',window,a.left+40,a.top+a.height/2);await wait(60);const x=b.left+60,y=b.top+b.height*r;pe('pointermove',window,x,y);await wait(150);if(window.__hold)return;pe('pointerup',window,x,y);await wait(250)};\nconst type=async(el,v)=>{el.focus();const p=el.tagName==='TEXTAREA'?HTMLTextAreaElement:HTMLInputElement;Object.getOwnPropertyDescriptor(p.prototype,'value').set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));await wait(120)};\nconst pick=async(el,l)=>{const o=[...el.options].find(o=>o.textContent.trim()===l);if(!o)throw new Error('no option '+l+': '+[...el.options].map(o=>o.textContent).join('|'));el.value=o.value;el.dispatchEvent(new Event('change',{bubbles:true}));await wait(200)};\nconst btn=(t,r=document)=>qa('button',r).find(b=>b.textContent.trim()===t); const file=(p)=>dk.ui_read?dk.ui_read(p):window.__TAURI_INTERNALS__.invoke('ui_doc_read',{path:p});\nbtn('Restore defaults',await until(()=>q('.dk-customize',page()),'page')).click(); await until(()=>q('#dk-restore'),'dialog'); q('[role=dialog] input[role=switch]').click(); await wait(100); q('#dk-restore').click(); await wait(1500); return [qa('[data-menu-button]',bar()).length,q('.dk-quick',bar()).getAttribute('aria-label'),qa('[data-row=entry]',page()).length]",
+   "expect": [
+    6,
+    "Matrix Chat",
+    89
+   ]
+  },
+  {
+   "do": "eval",
+   "note": "undo brings the changes back",
+   "js": "const q=(s,r=document)=>r.querySelector(s); const qa=(s,r=document)=>[...r.querySelectorAll(s)]; const wait=(ms)=>new Promise(r=>setTimeout(r,ms));\nconst until=async(f,w,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){const v=await f();if(v)return v;await wait(60)}throw new Error('waiting for '+w)};\nconst page=()=>dk.tabs.current.wrap; const bar=()=>q('.dk-plugin-bar');\nconst row=(l,kind='item')=>qa(`[data-row=\"${kind}\"]`,page()).find(e=>e.dataset.label===l);\nconst tree=(l)=>qa('[role=tree]',page()).find(e=>e.getAttribute('aria-label')===l); const names=(el)=>qa(':scope > li > [data-row]',el).map(e=>e.dataset.label);\nconst key=async(k,o={})=>{document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true,...o}));await wait(120)};\nconst pe=(t,el,x,y)=>el.dispatchEvent(new PointerEvent(t,{clientX:x,clientY:y,button:0,bubbles:true,cancelable:true}));\nconst drag=async(from,to,r=0.5)=>{const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();pe('pointerdown',from,a.left+20,a.top+a.height/2);pe('pointermove',window,a.left+40,a.top+a.height/2);await wait(60);const x=b.left+60,y=b.top+b.height*r;pe('pointermove',window,x,y);await wait(150);if(window.__hold)return;pe('pointerup',window,x,y);await wait(250)};\nconst type=async(el,v)=>{el.focus();const p=el.tagName==='TEXTAREA'?HTMLTextAreaElement:HTMLInputElement;Object.getOwnPropertyDescriptor(p.prototype,'value').set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));await wait(120)};\nconst pick=async(el,l)=>{const o=[...el.options].find(o=>o.textContent.trim()===l);if(!o)throw new Error('no option '+l+': '+[...el.options].map(o=>o.textContent).join('|'));el.value=o.value;el.dispatchEvent(new Event('change',{bubbles:true}));await wait(200)};\nconst btn=(t,r=document)=>qa('button',r).find(b=>b.textContent.trim()===t); const file=(p)=>dk.ui_read?dk.ui_read(p):window.__TAURI_INTERNALS__.invoke('ui_doc_read',{path:p});\nq('#dk-undo').click(); await wait(500); return qa('[data-menu-button]',bar()).length",
+   "expect": 7
+  },
+  {
+   "do": "expectLoggedIn",
+   "webId": "{{TEST_WEBID}}"
+  },
+  {
+   "do": "eval",
+   "note": "move the menus to the pod",
+   "js": "const q=(s,r=document)=>r.querySelector(s); const qa=(s,r=document)=>[...r.querySelectorAll(s)]; const wait=(ms)=>new Promise(r=>setTimeout(r,ms));\nconst until=async(f,w,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){const v=await f();if(v)return v;await wait(60)}throw new Error('waiting for '+w)};\nconst page=()=>dk.tabs.current.wrap; const bar=()=>q('.dk-plugin-bar');\nconst row=(l,kind='item')=>qa(`[data-row=\"${kind}\"]`,page()).find(e=>e.dataset.label===l);\nconst tree=(l)=>qa('[role=tree]',page()).find(e=>e.getAttribute('aria-label')===l); const names=(el)=>qa(':scope > li > [data-row]',el).map(e=>e.dataset.label);\nconst key=async(k,o={})=>{document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true,...o}));await wait(120)};\nconst pe=(t,el,x,y)=>el.dispatchEvent(new PointerEvent(t,{clientX:x,clientY:y,button:0,bubbles:true,cancelable:true}));\nconst drag=async(from,to,r=0.5)=>{const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();pe('pointerdown',from,a.left+20,a.top+a.height/2);pe('pointermove',window,a.left+40,a.top+a.height/2);await wait(60);const x=b.left+60,y=b.top+b.height*r;pe('pointermove',window,x,y);await wait(150);if(window.__hold)return;pe('pointerup',window,x,y);await wait(250)};\nconst type=async(el,v)=>{el.focus();const p=el.tagName==='TEXTAREA'?HTMLTextAreaElement:HTMLInputElement;Object.getOwnPropertyDescriptor(p.prototype,'value').set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));await wait(120)};\nconst pick=async(el,l)=>{const o=[...el.options].find(o=>o.textContent.trim()===l);if(!o)throw new Error('no option '+l+': '+[...el.options].map(o=>o.textContent).join('|'));el.value=o.value;el.dispatchEvent(new Event('change',{bubbles:true}));await wait(200)};\nconst btn=(t,r=document)=>qa('button',r).find(b=>b.textContent.trim()===t); const file=(p)=>dk.ui_read?dk.ui_read(p):window.__TAURI_INTERNALS__.invoke('ui_doc_read',{path:p});\nbtn('Options',page()).click(); await until(()=>q('[role=dialog]'),'dialog'); qa('[role=radio]').find(b=>b.textContent==='A pod').click(); await wait(200); btn('Use this place').click(); await until(()=>!q('[role=dialog]')||q('[role=dialog] [role=alert]'),'done',15000); const no=q('[role=dialog] [role=alert]'); if(no)throw new Error(no.textContent); const f=dk.store.localBase+'settings/data-kitchen/ui-data/data-kitchen-main-menu.ttl'; const r=await dk.mash.kb.fetcher._fetch(f); return [r.status,(await r.text()).includes('ui:Menu')]",
+   "expect": [
+    200,
+    true
+   ]
+  },
+  {
+   "do": "screenshot",
+   "name": "62-pod-storage",
+   "wait": 800
+  },
+  {
+   "do": "eval",
+   "note": "a change is written to the pod",
+   "js": "const q=(s,r=document)=>r.querySelector(s); const qa=(s,r=document)=>[...r.querySelectorAll(s)]; const wait=(ms)=>new Promise(r=>setTimeout(r,ms));\nconst until=async(f,w,ms=8000)=>{const t=Date.now();while(Date.now()-t<ms){const v=await f();if(v)return v;await wait(60)}throw new Error('waiting for '+w)};\nconst page=()=>dk.tabs.current.wrap; const bar=()=>q('.dk-plugin-bar');\nconst row=(l,kind='item')=>qa(`[data-row=\"${kind}\"]`,page()).find(e=>e.dataset.label===l);\nconst tree=(l)=>qa('[role=tree]',page()).find(e=>e.getAttribute('aria-label')===l); const names=(el)=>qa(':scope > li > [data-row]',el).map(e=>e.dataset.label);\nconst key=async(k,o={})=>{document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true,...o}));await wait(120)};\nconst pe=(t,el,x,y)=>el.dispatchEvent(new PointerEvent(t,{clientX:x,clientY:y,button:0,bubbles:true,cancelable:true}));\nconst drag=async(from,to,r=0.5)=>{const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();pe('pointerdown',from,a.left+20,a.top+a.height/2);pe('pointermove',window,a.left+40,a.top+a.height/2);await wait(60);const x=b.left+60,y=b.top+b.height*r;pe('pointermove',window,x,y);await wait(150);if(window.__hold)return;pe('pointerup',window,x,y);await wait(250)};\nconst type=async(el,v)=>{el.focus();const p=el.tagName==='TEXTAREA'?HTMLTextAreaElement:HTMLInputElement;Object.getOwnPropertyDescriptor(p.prototype,'value').set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));await wait(120)};\nconst pick=async(el,l)=>{const o=[...el.options].find(o=>o.textContent.trim()===l);if(!o)throw new Error('no option '+l+': '+[...el.options].map(o=>o.textContent).join('|'));el.value=o.value;el.dispatchEvent(new Event('change',{bubbles:true}));await wait(200)};\nconst btn=(t,r=document)=>qa('button',r).find(b=>b.textContent.trim()===t); const file=(p)=>dk.ui_read?dk.ui_read(p):window.__TAURI_INTERNALS__.invoke('ui_doc_read',{path:p});\nbtn('New menu',page()).click(); const i=await until(()=>q('input[aria-label=Name]',page()),'name'); await type(i,'From the pod'); i.focus(); await key('Enter'); await until(async()=>(await (await dk.mash.kb.fetcher._fetch(dk.store.localBase+'settings/data-kitchen/ui-data/data-kitchen-main-menu.ttl')).text()).includes('From the pod'),'pod file'); return dk.store.ui.toasts.filter(x=>x.kind==='error').map(x=>x.text)",
+   "expect": []
+  }
+ ]
+}

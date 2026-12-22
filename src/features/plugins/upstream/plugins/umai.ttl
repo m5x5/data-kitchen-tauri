@@ -1,0 +1,13 @@
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix ui:   <http://www.w3.org/ns/ui#> .
+@prefix schema: <http://schema.org/> .
+
+<>
+  a ui:Plugin ;
+  schema:additionalType ui:Link ;
+  ui:label "Umai" ;
+  ui:icon <https://umai.noeldemartin.com/apple-touch-icon.png> ;
+  schema:url <https://umai.noeldemartin.com> ;
+  schema:description "Offline-first recipe manager." ;
+  dct:publisher "Noel De Martin" ;
+  schema:keywords "Information" .

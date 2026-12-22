@@ -1,0 +1,227 @@
+{
+ "name": "82-transfer-interrupted",
+ "timeoutSeconds": 2400,
+ "confirmPods": true,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "eval",
+   "note": "log in at the test provider: account test (remembered login, survives into the next scenario)",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};\nconst ready = () => dk.accounts.get('{{TEST_WEBID}}')?.status === 'ready';\nfor (let i = 0; i < 20 && !ready(); i++) await new Promise(r => setTimeout(r, 100));\nif (ready()) return 'already logged in';\ndk.tabs.go('kitchen:accounts'); (await until(() => document.querySelector('.dk-add-account'), 'add button')).click();\nawait until(() => document.querySelector('#dk-remember-password'), 'form');\nawait window.__TAURI_INTERNALS__.invoke('e2e_fill_account', { who: 'test', email: '#dk-remember-email', password: '#dk-remember-password' });\nawait until(() => document.querySelector('#dk-remember-password').value.length > 8, 'typed');\ndocument.querySelector('#dk-remember-submit').click(); await until(ready, 'login'); return 'logged in'"
+  },
+  {
+   "do": "eval",
+   "note": "log in at the test provider: account other (remembered login, survives into the next scenario)",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};\nconst ready = () => dk.accounts.get('{{OTHER_WEBID}}')?.status === 'ready';\nfor (let i = 0; i < 20 && !ready(); i++) await new Promise(r => setTimeout(r, 100));\nif (ready()) return 'already logged in';\ndk.tabs.go('kitchen:accounts'); (await until(() => document.querySelector('.dk-add-account'), 'add button')).click();\nawait until(() => document.querySelector('#dk-remember-password'), 'form');\nawait window.__TAURI_INTERNALS__.invoke('e2e_fill_account', { who: 'other', email: '#dk-remember-email', password: '#dk-remember-password' });\nawait until(() => document.querySelector('#dk-remember-password').value.length > 8, 'typed');\ndocument.querySelector('#dk-remember-submit').click(); await until(ready, 'login'); return 'logged in'"
+  },
+  {
+   "do": "eval",
+   "note": "test helpers",
+   "js": "\nconst L = dk.store.localBase\nconst T = window.T = {\n  L, O: '{{IDP}}other/',\n  sleep: (ms) => new Promise(r => setTimeout(r, ms)),\n  view: () => document.querySelector('.dk-tab-view:not([hidden])') ?? document.body,\n  async until(f, what, ms = 30000) { const t = Date.now(); while (Date.now() - t < ms) { const v = await f(); if (v) return v; await T.sleep(60) } throw new Error('timed out: ' + what + ' | ' + document.body.innerText.slice(-700)) },\n  shown: (e) => e && (e.offsetParent !== null || getComputedStyle(e).position === 'fixed'),\n  q: (s) => [...document.querySelectorAll(s)].find(T.shown),\n  btn: (t) => [...document.querySelectorAll('button')].find(b => T.shown(b) && !b.disabled && b.textContent.trim().startsWith(t)),\n  async press(t) { (await T.until(() => T.btn(t), 'button ' + t)).click(); await T.sleep(60) },\n  async click(s) { (await T.until(() => { const e = T.q(s); return e && !e.disabled && e }, s)).click(); await T.sleep(60) },\n  async type(s, v) { const e = await T.until(() => T.q(s), s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); await T.sleep(120) },\n  see: (t, ms) => T.until(() => document.body.innerText.includes(t), t, ms),\n  u: (p) => p.startsWith('./') ? L + p.slice(2) : p,\n  f: (p, i) => dk.accounts.fetchFor(T.u(p).startsWith(T.O) ? '{{OTHER_WEBID}}' : '{{TEST_WEBID}}')(T.u(p), { cache: 'no-store', ...i }),\n  async put(p, body, type = 'text/plain') { const r = await T.f(p, { method: 'PUT', headers: { 'content-type': type }, body }); if (!r.ok) throw new Error('PUT ' + p + ' ' + r.status + ' ' + await r.text()) },\n  async del(p) { const r = await T.f(p, { method: 'DELETE' }); if (!r.ok) throw new Error('DELETE ' + p + ' ' + r.status) },\n  text: async (p) => (await T.f(p)).text(),\n  status: async (p) => (await T.f(p)).status,\n  anon: async (p) => T.u(p).startsWith('{{IDP}}') ? (await window.__TAURI_INTERNALS__.invoke('e2e_idp_fetch', { url: T.u(p), method: 'GET', headers: [], bodyBase64: null })).status : (await window.fetch(T.u(p), { credentials: 'omit', cache: 'no-store' })).status,\n  rules: (subject, webId, open) => `@prefix acl: <http://www.w3.org/ns/auth/acl#>. <#o> a acl:Authorization; acl:agent <${webId}>; acl:accessTo <${subject}>; ${subject.endsWith('/') ? `acl:default <${subject}>;` : ''} acl:mode acl:Read, acl:Write, acl:Control.` + (open ? ` <#p> a acl:Authorization; acl:agentClass <http://xmlns.com/foaf/0.1/Agent>; acl:accessTo <${subject}>; acl:mode acl:Read.` : ''),\n  same(what, have, want) { if (JSON.stringify(have) !== JSON.stringify(want)) throw new Error(what + ': ' + JSON.stringify(have) + ', expected ' + JSON.stringify(want)); return what + ' ok' },\n  /** What is stored in the app's own database. */\n  db: (table) => new Promise((ok, no) => { const r = indexedDB.open('dk-transfer', 1); r.onerror = () => no(r.error); r.onsuccess = () => { const q = r.result.transaction(table).objectStore(table).getAll(); q.onsuccess = () => { r.result.close(); ok(q.result) }; q.onerror = () => no(q.error) } }),\n  tags: (dir, names) => Promise.all(names.map(async (n) => (await T.f(dir + n + '.txt', { method: 'HEAD' })).headers.get('etag'))),\n  /** Press \"Sync now\", wait for the end of that run, and return what is stored about it. */\n  async sync() { const at = (await T.db('pairs'))[0].last.at; await T.click('.dk-sync-now'); return T.until(async () => { const [p] = await T.db('pairs'); return p.last.at > at && !T.btn('Cancel') && p }, 'end of the sync', 60000) },\n  noCheckFiles: async (...folders) => { for (const f of folders) if ((await T.text(f)).includes('data-kitchen-check')) throw new Error('check file left in ' + f) },\n}; return L"
+  },
+  {
+   "do": "eval",
+   "note": "helpers for interruptions",
+   "js": "\nObject.assign(T, {\n  async ask(what, body) { const r = await (await window.fetch('{{WEB}}/' + what, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json(); if (r.error) throw new Error(what + ': ' + r.error); return r.ok },\n  async check(name, dst, done) { const r = await T.ask('verify', { name, dst, done }); if (r.bad) throw new Error('verify ' + name + ' ' + done + ' ' + JSON.stringify(r)); return done + ': ' + r.src + ' originals, ' + r.dst + ' copies of ' + r.files + '. ' },\n  /** Stopped halfway: some files are done and some are not. */\n  async half(name, dst, done) { const r = await T.ask('verify', { name, dst, done }); if (r.bad || !r.dst || (r.dst === r.files && (!r.src || r.src === r.files))) throw new Error('not halfway: ' + JSON.stringify(r)); return 'halfway: ' + r.src + ' originals, ' + r.dst + ' copies of ' + r.files + '. ' },\n  n: 0,\n  page: (view, name) => { dk.tabs.go('kitchen:transfer?' + new URLSearchParams({ view, ...(name ? { source: T.L + 'tri/' + name + '/' } : {}), n: ++T.n })) },\n  /** Up to the check page. */\n  async look(name, into) { T.page('copy', name); await T.until(() => T.q('#dk-transfer-source')?.value === T.L + 'tri/' + name + '/', 'form'); await T.type('#dk-transfer-into', T.O + into); await T.click('.dk-transfer-check'); await T.until(() => T.q('.dk-transfer-preview'), 'preview', 300000) },\n  copied: async () => { const e = await T.until(() => T.q('.dk-transfer-result, .dk-transfer-stopped'), 'copy to end', 600000); return { ok: e.dataset.complete === 'true', text: e.innerText.replace(/\\s+/g, ' ').slice(0, 200) } },\n  removed: async () => (await T.until(() => T.q('.dk-transfer-removed, .dk-transfer-stopped'), 'removal to end', 600000)).innerText.replace(/\\s+/g, ' ').slice(0, 200),\n  async copy(name, into) { await T.look(name, into); await T.click('.dk-transfer-start'); return T.copied() },\n  async remove() { await T.click('.dk-transfer-remove'); await T.click('[data-yes=dk-transfer-confirm]') },\n  /** Wait until the work shown as `what` has reached `min`. Fails if it ends before. */\n  mid: (what, min) => T.until(() => { const m = new RegExp(what + ',? ([0-9]+) of ([0-9]+)').exec(T.view().innerText); if (T.q('.dk-transfer-result, .dk-transfer-stopped, .dk-transfer-removed, .dk-sync-pair[data-state=ok]')) throw new Error('over: ' + T.view().innerText.slice(0, 300)); return m && +m[1] >= min && +m[1] < +m[2] && m[0] }, what + ' ' + min, 300000),\n  /** A second full run: must find nothing to copy, and must be complete. */\n  async nothingToCopy(name, into) { await T.look(name, into); await T.until(() => T.btn('Nothing to copy'), 'nothing to copy', 3000); await T.click('.dk-transfer-start'); const r = await T.copied(); if (!r.ok || !/Nothing had to be copied/.test(r.text)) throw new Error(r.text); return 'next run: nothing to do. ' },\n  async finishMove(name, into) { const r = await T.copy(name, into); if (!r.ok) throw new Error(r.text); await T.remove(); const t = await T.removed(); if (/Still in the source|stopped/i.test(t)) throw new Error(t); return t + ' ' },\n  row: () => T.q('.dk-sync-pair'),\n  async sync1(name, into) { T.page('sync', name); await T.type('#dk-sync-into', T.O + into); await T.until(() => T.q('#dk-sync-second').value === T.O + into + name + '/', 'suggestion'); await T.click('.dk-sync-check'); await T.until(() => T.q('.dk-sync-preview'), 'preview', 300000); await T.click('.dk-sync-agree') },\n  idle: () => T.until(() => T.row() && T.row().dataset.state !== 'running' && T.row().dataset.state, 'end of the sync', 600000),\n  /** As a person would: look at it, or press Sync now, until it is in sync. */\n  async settle() { const seen = []; for (let i = 0; i < 6; i++) { const s = await T.idle(); seen.push(s); if (s === 'ok') return seen.join(' > ') + '. '; if (s === 'review') { seen.push('(' + (await T.db('pairs'))[0].review + ')'); await T.click('.dk-sync-review'); await T.until(() => T.q('.dk-sync-preview'), 'preview', 300000); await T.click('.dk-sync-agree') } else await T.click('.dk-sync-now'); await T.sleep(400) } throw new Error('not in sync: ' + seen + ' ' + T.row().innerText) },\n  async nothingToSync(name, dst) { const v = await T.ask('versions', { name, dst }); const p = await T.sync(); if (await T.ask('versions', { name, dst }) !== v) throw new Error('the next sync wrote something: ' + JSON.stringify(p.last)); if (p.last.failed || p.error || p.review) throw new Error(JSON.stringify(p)); return 'next sync: nothing to do. ' },\n  async stopSync() { await T.click('.dk-sync-stop'); await T.click('[data-yes=dk-sync-confirm]'); await T.see('No folder is synced yet.') },\n  noRecords: async () => { const c = await T.db('checks'); if (c.length) throw new Error('check files recorded: ' + JSON.stringify(c)); return '' },\n  async sync() { const at = (await T.db('pairs'))[0].last.at; await T.click('.dk-sync-now'); return T.until(async () => { const [p] = await T.db('pairs'); return p.last.at > at && !T.btn('Cancel') && p }, 'end of the sync', 600000) },\n  id: (webId) => dk.accounts.get(webId).rememberedId,\n  async login(webId) { await dk.accounts.signIn(T.id(webId)); await T.until(() => dk.accounts.get(webId).status === 'ready', 'login') },\n  /** The longest time that the page did not react. */\n  watch() { let last = performance.now(), max = 0, over = 0; const t = setInterval(() => { const n = performance.now(); const g = n - last - 50; max = Math.max(max, g); if (g > 250) over++; last = n }, 50); return () => { clearInterval(t); return 'longest stall ' + Math.round(max) + ' ms, ' + over + ' over 250 ms (' + document.visibilityState + ')' } },\n});\n// Every request that the app sends through its Rust side, with the account it uses.\nwindow.sent = []; const ids = { ['{{TEST_WEBID}}']: T.id('{{TEST_WEBID}}'), ['{{OTHER_WEBID}}']: T.id('{{OTHER_WEBID}}') };\nlet ipc = 0; const send = window.fetch;\nwindow.fetch = function (u, i) { if (String(u).includes('accounts_fetch') && typeof i?.body === 'string') { const a = JSON.parse(i.body); ipc++; window.sent.push({ id: a.id, url: a.url, method: a.method, at: performance.now() }) } return send.apply(this, arguments) };\nawait T.status(T.O + 'nothing-there');\nif (!ipc) { window.fetch = send; const real = dk.accounts.fetchFor.bind(dk.accounts); dk.accounts.fetchFor = (w) => { const f = real(w); return (u, i) => { window.sent.push({ id: ids[w] ?? w, url: String(u?.url ?? u), method: i?.method ?? 'GET', at: performance.now() }); return f(u, i) } } }\nawait T.status(T.O + 'nothing-there'); if (!window.sent.some(s => s.url === T.O + 'nothing-there' && s.id === T.id('{{OTHER_WEBID}}'))) throw new Error('requests are not recorded');\n/** Requests to `folder` after `at` that do not use the right login. */\nT.wrong = (folder, at, id) => window.sent.filter(s => s.at > at && s.url.startsWith(T.O + folder) && s.id !== id);\nreturn 'requests are recorded ' + (ipc ? 'at the bridge to Rust' : 'where the app picks the login')"
+  },
+  {
+   "do": "eval",
+   "note": "files made outside the window",
+   "js": "const out = {}; for (const n of [\"c1\", \"s1\", \"l1\", \"s2\", \"w1\", \"s3\"]) out[n] = await T.ask('make', { name: n, n: 300 }); out.big = await T.ask('make', { name: 'big', n: 2000 }); return out"
+  },
+  {
+   "do": "podRestart",
+   "note": "the embedded pod reads them"
+  },
+  {
+   "do": "podRunning",
+   "timeout": 60000
+  },
+  {
+   "do": "eval",
+   "note": "the checker sees them, and nothing in the target",
+   "js": "await T.until(async () => await T.status('./tri/big/d0/f0.txt') === 200, 'files', 60000); await T.put(T.O + 'swin/x', ''); await T.del(T.O + 'swin/x'); return await T.check('c1', 'in/c1/', 'partial') + await T.check('big', 'in/big/', 'partial')"
+  },
+  {
+   "do": "eval",
+   "note": "CANCEL in the middle of a copy",
+   "js": "await T.look('c1', 'in/'); await T.click('.dk-transfer-start'); const m = await T.mid('Copying', 170); await T.press('Cancel'); const r = await T.copied(); if (r.ok) throw new Error('it was over: ' + r.text); if (T.btn('Remove the originals')) throw new Error('offers to remove'); return m + ' | ' + r.text.slice(0, 60) + ' | ' + await T.half('c1', 'in/c1/', 'partial') + await T.noRecords()"
+  },
+  {
+   "do": "screenshot",
+   "name": "82-cancelled-copy"
+  },
+  {
+   "do": "eval",
+   "note": "the next copy completes it, the one after has nothing to do",
+   "js": "const r = await T.copy('c1', 'in/'); if (!r.ok) throw new Error(r.text); return r.text.slice(0, 20) + ' | ' + await T.check('c1', 'in/c1/', 'copied') + await T.nothingToCopy('c1', 'in/')"
+  },
+  {
+   "do": "eval",
+   "note": "CANCEL in the middle of removing the originals",
+   "js": "await T.remove(); const m = await T.mid('Removing the originals', 40); await T.press('Cancel'); const t = await T.removed(); return m + ' | ' + t.slice(0, 90) + ' | ' + await T.half('c1', 'in/c1/', 'partial') + await T.noRecords()"
+  },
+  {
+   "do": "screenshot",
+   "name": "82-cancelled-removal"
+  },
+  {
+   "do": "eval",
+   "note": "copied and removed again: all moved",
+   "js": "return await T.finishMove('c1', 'in/') + await T.check('c1', 'in/c1/', 'moved') + await T.noRecords()"
+  },
+  {
+   "do": "eval",
+   "note": "CANCEL in the middle of a sync",
+   "js": "await T.sync1('s1', 'syn/'); const m = await T.mid('Syncing', 140); await T.press('Cancel'); const s = await T.idle(); return m + ' | ' + s + ' | ' + await T.half('s1', 'syn/s1/', 'syncing') + await T.noRecords()"
+  },
+  {
+   "do": "screenshot",
+   "name": "82-cancelled-sync"
+  },
+  {
+   "do": "eval",
+   "note": "files that were already copied are edited; the next sync completes it with plain copies",
+   "js": "await T.ask('editCopied', { name: 's1', dst: 'syn/s1/', n: 12 }); return await T.settle() + await T.check('s1', 'syn/s1/', 'synced') + await T.nothingToSync('s1', 'syn/s1/')"
+  },
+  {
+   "do": "eval",
+   "note": "originals in a synced folder: no removal is offered, and the page says why",
+   "js": "T.page('copy'); await T.type('#dk-transfer-source', T.O + 'syn/s1/d0/f0.txt'); await T.type('#dk-transfer-into', T.L + 'tri/s1/d0/'); await T.click('.dk-transfer-check'); await T.click('.dk-transfer-start'); const r = await T.copied(); if (!r.ok || T.btn('Remove the originals\u2026')) throw new Error(r.text); const t = T.q('.dk-transfer-synced').innerText; T.page('sync'); await T.until(T.row, 'list'); return t"
+  },
+  {
+   "do": "eval",
+   "note": "CANCEL in the middle of a later sync with edits on both sides",
+   "js": "const e = await T.ask('edit', { name: 's1', dst: 'syn/s1/', change: 100, remove: 20 }); await T.click('.dk-sync-now'); await T.until(() => { const m = /Syncing, (\\d+) of/.exec(T.row().innerText); return m && +m[1] > 130 }, 'middle'); await T.press('Cancel'); const s = await T.idle(); window.mid = await T.ask('verify', { name: 's1', dst: 'syn/s1/', done: 'syncing' }); return s + ' | ' + await T.settle() + await T.check('s1', 'syn/s1/', 'synced') + await T.nothingToSync('s1', 'syn/s1/') + (await T.stopSync(), await T.noRecords())"
+  },
+  {
+   "do": "eval",
+   "note": "a sync that appears while the question is open: refused, nothing is deleted",
+   "js": "const src = T.O + 'syn/s1/d0/f0.txt'; T.page('copy'); await T.type('#dk-transfer-source', src); await T.type('#dk-transfer-into', T.L + 'tri/s1/d0/'); await T.click('.dk-transfer-check'); await T.click('.dk-transfer-start'); if (!(await T.copied()).ok) throw new Error('not copied'); await T.click('.dk-transfer-remove'); await T.until(() => T.q('[data-yes=dk-transfer-confirm]'), 'question');\nconst store = (f) => new Promise((ok, no) => { const o = indexedDB.open('dk-transfer'); o.onsuccess = () => { const tx = o.result.transaction('pairs', 'readwrite'); f(tx.objectStore('pairs')); tx.oncomplete = () => { o.result.close(); ok() }; tx.onerror = no } });\nawait store(s => s.put({ id: 'e2e', a: { url: T.L + 'tri/s1/', webId: '{{TEST_WEBID}}' }, b: { url: T.O + 'syn/s1/', webId: '{{OTHER_WEBID}}' }, minutes: 0, paused: true, review: null, wider: {}, last: null, error: null, failures: 0, nextAt: 0 }, 'e2e'));\nawait T.click('[data-yes=dk-transfer-confirm]'); const t = await T.removed(); await store(s => s.delete('e2e')); if (!/kept in sync/.test(t)) throw new Error(t); if (await T.status(src) !== 200) throw new Error('deleted'); return t.slice(0, 160) + ' | ' + await T.check('s1', 'syn/s1/', 'synced') + await T.noRecords()"
+  },
+  {
+   "do": "screenshot",
+   "name": "82-synced-refused"
+  },
+  {
+   "do": "eval",
+   "note": "LOGOUT in the middle of a copy: no request without this login",
+   "js": "const id = T.id('{{OTHER_WEBID}}'); await T.look('l1', 'in/'); await T.click('.dk-transfer-start'); const m = await T.mid('Copying', 170); await dk.accounts.signOut(id); const at = performance.now(); const r = await T.copied(); await T.sleep(1500); if (r.ok) throw new Error(r.text); const w = T.wrong('in/', at, 'none'); if (w.length) throw new Error('sent after the logout: ' + JSON.stringify(w.slice(0, 3))); return m + ' | ' + r.text.slice(0, 110) + ' | ' + await T.half('l1', 'in/l1/', 'partial')"
+  },
+  {
+   "do": "screenshot",
+   "name": "82-logged-out-copy"
+  },
+  {
+   "do": "eval",
+   "note": "after the login it is completed",
+   "js": "await T.login('{{OTHER_WEBID}}'); const r = await T.copy('l1', 'in/'); if (!r.ok) throw new Error(r.text); return await T.check('l1', 'in/l1/', 'copied') + await T.nothingToCopy('l1', 'in/') + await T.noRecords()"
+  },
+  {
+   "do": "eval",
+   "note": "LOGOUT (target) in the middle of removing the originals",
+   "js": "const id = T.id('{{OTHER_WEBID}}'); await T.remove(); const m = await T.mid('Removing the originals', 40); await dk.accounts.signOut(id); const at = performance.now(); const t = await T.removed(); await T.sleep(1000); const w = T.wrong('in/', at, 'none'); if (w.length) throw new Error(JSON.stringify(w.slice(0, 3))); return m + ' | ' + t.slice(0, 100) + ' | ' + await T.half('l1', 'in/l1/', 'partial')"
+  },
+  {
+   "do": "screenshot",
+   "name": "82-logged-out-removal"
+  },
+  {
+   "do": "eval",
+   "note": "LOGOUT (source) in the middle of the rest",
+   "js": "await T.login('{{OTHER_WEBID}}'); const id = T.id('{{TEST_WEBID}}'); const r = await T.copy('l1', 'in/'); if (!r.ok) throw new Error(r.text); await T.remove(); const m = await T.mid('Removing the originals', 20); await dk.accounts.signOut(id); const t = await T.removed(); return m + ' | ' + t.slice(0, 100) + ' | ' + await T.half('l1', 'in/l1/', 'partial')"
+  },
+  {
+   "do": "eval",
+   "note": "after the login all is moved",
+   "js": "await T.login('{{TEST_WEBID}}'); return await T.finishMove('l1', 'in/') + await T.check('l1', 'in/l1/', 'moved') + await T.noRecords()"
+  },
+  {
+   "do": "eval",
+   "note": "LOGOUT in the middle of a sync",
+   "js": "const id = T.id('{{OTHER_WEBID}}'); await T.sync1('s2', 'syn/'); const m = await T.mid('Syncing', 140); await dk.accounts.signOut(id); const at = performance.now(); const s = await T.idle(); await T.sleep(20000); const w = T.wrong('syn/', at, 'none'); if (w.length) throw new Error(JSON.stringify(w.slice(0, 3))); return m + ' | ' + s + ' | ' + T.row().innerText.replace(/\\s+/g, ' ').slice(0, 160) + ' | ' + await T.half('s2', 'syn/s2/', 'syncing')"
+  },
+  {
+   "do": "screenshot",
+   "name": "82-logged-out-sync"
+  },
+  {
+   "do": "eval",
+   "note": "after the login it goes on",
+   "js": "await T.login('{{OTHER_WEBID}}'); await T.sleep(3000); return await T.settle() + await T.check('s2', 'syn/s2/', 'synced') + await T.nothingToSync('s2', 'syn/s2/') + (await T.stopSync(), await T.noRecords())"
+  },
+  {
+   "do": "eval",
+   "note": "ANOTHER ACCOUNT in the middle of a copy: it could write there, but gets no request",
+   "js": "await T.put(T.O + 'swin/x', ''); await T.ask('share', { dst: 'swin/' }); await T.del(T.O + 'swin/x'); const id = T.id('{{OTHER_WEBID}}'), two = T.id('{{TEST_WEBID}}'); await T.look('w1', 'swin/'); await T.click('.dk-transfer-start'); const m = await T.mid('Copying', 170); await dk.accounts.assign(T.O + 'swin/', '{{TEST_WEBID}}'); dk.accounts.setActive('{{TEST_WEBID}}'); const at = performance.now(); if (dk.accounts.accountFor(T.O + 'swin/').webId !== '{{TEST_WEBID}}') throw new Error('not switched'); const r = await T.copied(); await T.sleep(1500); if (r.ok) throw new Error(r.text); const w = T.wrong('swin/', at, 'none'); if (w.length) throw new Error(w.length + ' requests after the switch: ' + JSON.stringify(w.slice(0, 3))); return m + ' | ' + r.text.slice(0, 110) + ' | ' + await T.half('w1', 'swin/w1/', 'partial') + 'new account could write: ' + (await dk.accounts.fetchFor('{{TEST_WEBID}}')(T.O + 'swin/', { method: 'HEAD' })).headers.get('wac-allow')"
+  },
+  {
+   "do": "eval",
+   "note": "switched back: completed and moved",
+   "js": "await dk.accounts.removeLocation(T.O + 'swin/'); dk.accounts.setActive('{{OTHER_WEBID}}'); return await T.finishMove('w1', 'swin/') + await T.check('w1', 'swin/w1/', 'moved') + await T.noRecords()"
+  },
+  {
+   "do": "eval",
+   "note": "ANOTHER ACCOUNT in the middle of a sync",
+   "js": "await T.sync1('s3', 'swin/'); const m = await T.mid('Syncing', 140); await dk.accounts.assign(T.O + 'swin/', '{{TEST_WEBID}}'); dk.accounts.setActive('{{TEST_WEBID}}'); const at = performance.now(); const s = await T.idle(); await T.sleep(20000); const w = T.wrong('swin/', at, 'none'); if (w.length) throw new Error(w.length + ' requests after the switch: ' + JSON.stringify(w.slice(0, 3))); return m + ' | ' + s + ' | ' + T.row().innerText.replace(/\\s+/g, ' ').slice(0, 160) + ' | ' + await T.half('s3', 'swin/s3/', 'syncing')"
+  },
+  {
+   "do": "screenshot",
+   "name": "82-switched-sync"
+  },
+  {
+   "do": "eval",
+   "note": "switched back: it goes on",
+   "js": "await dk.accounts.removeLocation(T.O + 'swin/'); dk.accounts.setActive('{{OTHER_WEBID}}'); await T.sleep(3000); return await T.settle() + await T.check('s3', 'swin/s3/', 'synced') + await T.nothingToSync('s3', 'swin/s3/') + (await T.stopSync(), await T.noRecords())"
+  },
+  {
+   "do": "eval",
+   "note": "LARGE: check 2,000 files, one of them refused by the target",
+   "js": "await T.ask('block', { dst: 'in/big/', path: 'd4/s1/f1024.txt' }); const stop = T.watch(); const t = Date.now(); await T.look('big', 'in/'); window.t1 = Date.now() - t; const e = T.q('.dk-transfer-preview').innerText.replace(/\\s+/g, ' ').slice(0, 170); return 'check ' + window.t1 + ' ms, ' + stop() + ' | ' + e"
+  },
+  {
+   "do": "screenshot",
+   "name": "82-large-preview"
+  },
+  {
+   "do": "eval",
+   "note": "LARGE: copy",
+   "js": "const stop = T.watch(); const t = Date.now(); await T.click('.dk-transfer-start'); const r = await T.copied(); const ms = Date.now() - t; if (r.ok || !/, 1 not/.test(r.text) || !/f1024/.test(r.text) || T.btn('Remove the originals')) throw new Error(r.text); return 'copy ' + ms + ' ms, ' + stop() + ' | ' + r.text"
+  },
+  {
+   "do": "screenshot",
+   "name": "82-large-one-failed"
+  },
+  {
+   "do": "eval",
+   "note": "LARGE: checked from outside, without the refused one",
+   "js": "await T.ask('unblock', { dst: 'in/big/', path: 'd4/s1/f1024.txt' }); return T.check('big', 'in/big/', 'partial')"
+  },
+  {
+   "do": "eval",
+   "note": "LARGE: again, now complete, then nothing to do",
+   "js": "const stop = T.watch(); let t = Date.now(); const r = await T.copy('big', 'in/'); if (!r.ok || !/1 file copied/.test(r.text)) throw new Error(r.text); const ms = Date.now() - t; const v = await T.check('big', 'in/big/', 'copied'); return 'second run ' + ms + ' ms, ' + stop() + ' | ' + v + await T.nothingToCopy('big', 'in/') + await T.noRecords()"
+  },
+  {
+   "do": "eval",
+   "note": "LARGE: first sync",
+   "js": "const stop = T.watch(); const t = Date.now(); await T.sync1('big', 'syn/'); const t2 = Date.now(); const s = await T.idle(); const ms = Date.now() - t2; return s + ', check ' + (t2 - t) + ' ms, sync ' + ms + ' ms, ' + stop() + ' | ' + await T.check('big', 'syn/big/', 'synced')"
+  },
+  {
+   "do": "eval",
+   "note": "LARGE: 20 files changed and 5 deleted",
+   "js": "const e = await T.ask('edit', { name: 'big', dst: 'syn/big/', change: 20, remove: 5 }); const stop = T.watch(); const t = Date.now(); const p = await T.sync(); const ms = Date.now() - t; if (p.last.items.length !== 25 || p.last.failed) throw new Error(JSON.stringify(p.last)); return 'sync ' + ms + ' ms, ' + stop() + ' | ' + await T.check('big', 'syn/big/', 'synced') + await T.nothingToSync('big', 'syn/big/') + await T.noRecords()"
+  },
+  {
+   "do": "screenshot",
+   "name": "82-large-synced"
+  },
+  {
+   "do": "eval",
+   "note": "stop syncing",
+   "js": "await T.stopSync(); return T.same('stored', (await T.db('pairs')).length, 0)"
+  }
+ ]
+}

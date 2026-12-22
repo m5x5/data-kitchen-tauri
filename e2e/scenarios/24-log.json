@@ -1,0 +1,29 @@
+{
+ "name": "24-log",
+ "timeoutSeconds": 90,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "eval",
+   "note": "an error in the window lands in dk.log, without token, password or login header",
+   "js": "const inv=window.__TAURI_INTERNALS__.invoke; const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<8000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)}; const view=()=>document.querySelector('.dk-tab-view:not([hidden])');\n\nconst hidden='S3cretValue123456'; const jwt='eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJ0ZXN0In0.c2lnbmF0dXJlLXRlc3Q';\nconst mk='dk-log-test-marker'; console.error(mk+'1 Authorization: Bearer '+hidden); console.warn(mk+'2 got '+jwt); console.error(mk+'3', {password:hidden,access_token:hidden}); console.error(mk+'4 https://x.example/?code='+hidden+'&page=2');\nconst l=await until(async()=>{const l=await inv('log_read',{which:'app'});return [1,2,3,4].every(n=>new RegExp('\\\\[window\\\\] '+mk+n+'.*\\\\[removed\\\\]').test(l.text))&&l},'marker in the log');\nif(l.text.includes(hidden)||l.text.includes(jwt)) throw new Error('a secret is in the log'); return l.path+' '+l.size+' bytes'"
+  },
+  {
+   "do": "eval",
+   "note": "page: this run and the local pod",
+   "js": "const inv=window.__TAURI_INTERNALS__.invoke; const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<8000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)}; const view=()=>document.querySelector('.dk-tab-view:not([hidden])');\n\ndk.tabs.go('kitchen:log'); await until(()=>view().innerText.includes('dk-log-test-marker'),'log text'); if(view().innerText.includes('S3cretValue')) throw new Error('secret on the page');\n[...view().querySelectorAll('button')].find(b=>b.textContent.trim()==='Local pod').click(); await until(()=>view().innerText.includes('starting sparq'),'pod log'); [...view().querySelectorAll('button')].find(b=>b.textContent.trim()==='This run').click(); await new Promise(r=>setTimeout(r,300)); return 'ok'"
+  },
+  {
+   "do": "screenshot",
+   "name": "24-log",
+   "wait": 400
+  },
+  {
+   "do": "eval",
+   "note": "About links to the log",
+   "js": "const inv=window.__TAURI_INTERNALS__.invoke; const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<8000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)}; const view=()=>document.querySelector('.dk-tab-view:not([hidden])');\n\ndk.tabs.go('kitchen:about'); (await until(()=>[...view().querySelectorAll('button')].find(b=>b.textContent.trim()==='Open the log'),'button')).click(); await until(()=>dk.tabs.current.history.current==='kitchen:log','log page'); return 'ok'"
+  }
+ ]
+}

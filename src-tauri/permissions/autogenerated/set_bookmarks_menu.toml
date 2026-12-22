@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-bookmarks-menu"
+description = "Enables the set_bookmarks_menu command without any pre-configured scope."
+commands.allow = ["set_bookmarks_menu"]
+
+[[permission]]
+identifier = "deny-set-bookmarks-menu"
+description = "Denies the set_bookmarks_menu command without any pre-configured scope."
+commands.deny = ["set_bookmarks_menu"]

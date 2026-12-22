@@ -1,0 +1,15 @@
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix ui:     <http://www.w3.org/ns/ui#> .
+@prefix schema: <http://schema.org/> .
+
+<>
+  a ui:Plugin ;
+  schema:additionalType ui:Component ;
+  ui:label "dokieli" ;
+  ui:icon <https://dokie.li/media/images/logo.png> ;
+  schema:url </dk-pod/dk/plugins/solidos/dk-dokieli.js> ;
+  schema:description "Write and publish articles, with annotations and social interactions." ;
+  dct:publisher "Sarven Capadisli and Virginia Balseiro" ;
+  schema:keywords "Content Publishing" ;
+  schema:additionalProperty
+    [ schema:name "defer" ; schema:value "" ] .

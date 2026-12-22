@@ -1,0 +1,243 @@
+{
+  "name": "40-accounts",
+  "timeoutSeconds": 240,
+  "steps": [
+    {
+      "do": "podRunning"
+    },
+    {
+      "do": "setConfig",
+      "patch": {
+        "issuers": [
+          {
+            "name": "Test provider",
+            "uri": "{{IDP}}"
+          },
+          {
+            "name": "No account API",
+            "uri": "https://www.w3.org/"
+          }
+        ],
+        "lastIssuer": "{{IDP}}",
+        "restoreTabs": false,
+        "home": "kitchen:start"
+      }
+    },
+    {
+      "do": "navigate",
+      "uri": "kitchen:accounts"
+    },
+    {
+      "do": "click",
+      "selector": ".dk-add-account",
+      "note": "open the form"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const set=(s,v)=>{document.querySelector(s).value=v}; await until(()=>document.querySelector('#dk-remember-password'),'form'); set('#dk-remember-email','nobody@example.com'); set('#dk-remember-password','definitely-wrong'); document.querySelector('#dk-remember-submit').click(); const e=await until(()=>document.querySelector('[data-testid=remember-error]'),'error'); return [e.textContent, document.querySelector('#dk-remember-password').value]",
+      "expect": [
+        "E-mail or password is wrong.",
+        ""
+      ],
+      "note": "wrong password: clear message, field emptied"
+    },
+    {
+      "do": "screenshot",
+      "name": "40-remember-form",
+      "optional": true
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const invoke=window.__TAURI_INTERNALS__.invoke; await until(()=>document.querySelector('#dk-remember-password'),'form'); await invoke('e2e_fill_account',{who:'other',email:'#dk-remember-email',password:'#dk-remember-password'}); await until(()=>document.querySelector('#dk-remember-password').value.length>8,'typed'); return 'typed'",
+      "note": "type the credentials of account 'other'"
+    },
+    {
+      "do": "click",
+      "selector": "#dk-remember-submit"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const want=[\"{{OTHER_WEBID}}\"]; await until(()=>want.every(w=>dk.accounts.get(w)?.status==='ready'),'logins '+JSON.stringify(dk.accounts.list())); return dk.accounts.list().map(a=>a.webId+' '+a.status+(a.rememberedId?' remembered':'')+(a.session?' session':'')).join(' | ')",
+      "note": "second account remembered"
+    },
+    {
+      "do": "click",
+      "selector": ".dk-add-account"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const invoke=window.__TAURI_INTERNALS__.invoke; await until(()=>document.querySelector('#dk-remember-password'),'form'); await invoke('e2e_fill_account',{who:'test',email:'#dk-remember-email',password:'#dk-remember-password'}); await until(()=>document.querySelector('#dk-remember-password').value.length>8,'typed'); return 'typed'",
+      "note": "type the credentials of account 'test'"
+    },
+    {
+      "do": "click",
+      "selector": "#dk-remember-submit"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const want=[\"{{TEST_WEBID}}\", \"{{OTHER_WEBID}}\"]; await until(()=>want.every(w=>dk.accounts.get(w)?.status==='ready'),'logins '+JSON.stringify(dk.accounts.list())); return dk.accounts.list().map(a=>a.webId+' '+a.status+(a.rememberedId?' remembered':'')+(a.session?' session':'')).join(' | ')",
+      "note": "both logged in at once"
+    },
+    {
+      "do": "fetch",
+      "method": "PUT",
+      "url": "{{IDP}}test/private-a.ttl",
+      "contentType": "text/turtle",
+      "body": "<#a> <http://purl.org/dc/terms/title> \"of the first account\".",
+      "expect": [
+        201,
+        204,
+        205
+      ],
+      "note": "write to the first account's pod (through Rust)"
+    },
+    {
+      "do": "fetch",
+      "method": "PUT",
+      "url": "{{IDP}}other/private-b.ttl",
+      "contentType": "text/turtle",
+      "body": "<#b> <http://purl.org/dc/terms/title> \"of the second account\".",
+      "expect": [
+        201,
+        204,
+        205
+      ],
+      "note": "write to the second account's pod (remembered, through Rust)"
+    },
+    {
+      "do": "fetch",
+      "url": "{{IDP}}test/private-a.ttl",
+      "bodyIncludes": "first account"
+    },
+    {
+      "do": "fetch",
+      "url": "{{IDP}}other/private-b.ttl",
+      "bodyIncludes": "second account"
+    },
+    {
+      "do": "fetch",
+      "url": "./settings/prefs.ttl",
+      "note": "embedded pod as its owner"
+    },
+    {
+      "do": "eval",
+      "js": "const r=await dk.accounts.fetchFor('{{TEST_WEBID}}')('{{IDP}}other/private-b.ttl'); return r.status",
+      "expect": 401,
+      "note": "the first account's login is not sent to the second pod (anonymous)"
+    },
+    {
+      "do": "eval",
+      "js": "const r=await dk.accounts.fetchFor('{{OTHER_WEBID}}')('{{IDP}}test/private-a.ttl'); return r.status",
+      "expect": 401,
+      "note": "and the other way round"
+    },
+    {
+      "do": "eval",
+      "js": "try{await window.__TAURI_INTERNALS__.invoke('accounts_fetch',{id:dk.accounts.get('{{TEST_WEBID}}').rememberedId,url:'{{IDP}}other/private-b.ttl',method:'GET',headers:[],bodyBase64:null});return 'sent'}catch(e){return String(e).includes('not in a pod')}",
+      "expect": true,
+      "note": "Rust refuses too, whatever the page asks for"
+    },
+    {
+      "do": "eval",
+      "js": "try{await dk.accounts.assign('https://example.org/','{{TEST_WEBID}}');return 'allowed'}catch(e){return String(e)+' '+dk.accounts.explicit('https://example.org/')}",
+      "expect": "Not allowed: the login will not be sent to this pod. null",
+      "note": "a foreign pod needs the system dialog (answered with Cancel)"
+    },
+    {
+      "do": "eval",
+      "js": "dk.accounts.setActive('{{OTHER_WEBID}}'); const a=dk.mash.logic.authn.currentUser().uri; dk.accounts.setActive('{{TEST_WEBID}}'); return [a, dk.mash.logic.authn.currentUser().uri]",
+      "expect": [
+        "{{OTHER_WEBID}}",
+        "{{TEST_WEBID}}"
+      ],
+      "note": "SolidOS acts as the active account"
+    },
+    {
+      "do": "navigate",
+      "uri": "{{IDP}}other/private-b.ttl"
+    },
+    {
+      "do": "waitFor",
+      "text": "of the second account",
+      "timeout": 15000,
+      "note": "SolidOS renders the second account's private page"
+    },
+    {
+      "do": "click",
+      "selector": ".dk-account-btn"
+    },
+    {
+      "do": "screenshot",
+      "name": "41-switcher-light",
+      "wait": 800,
+      "optional": true
+    },
+    {
+      "do": "theme",
+      "appearance": "dark"
+    },
+    {
+      "do": "screenshot",
+      "name": "42-switcher-dark",
+      "wait": 800,
+      "optional": true
+    },
+    {
+      "do": "closeOverlays"
+    },
+    {
+      "do": "navigate",
+      "uri": "kitchen:accounts"
+    },
+    {
+      "do": "screenshot",
+      "name": "43-accounts-dark",
+      "wait": 800,
+      "optional": true
+    },
+    {
+      "do": "theme",
+      "appearance": "light"
+    },
+    {
+      "do": "screenshot",
+      "name": "44-accounts-light",
+      "wait": 800,
+      "optional": true
+    },
+    {
+      "do": "eval",
+      "js": "const r=await dk.accounts.probe('https://www.w3.org/'); return [r.supported, /Community Solid Server|configuration/.test(r.reason)]",
+      "expect": [
+        false,
+        true
+      ],
+      "note": "a provider without the account API: reason instead of a form"
+    },
+    {
+      "do": "eval",
+      "js": "const r=JSON.stringify([dk.accounts.list(),dk.store.config,dk.store.state,Object.entries(localStorage)]); return /secret|clientId/i.test(r)",
+      "expect": false,
+      "note": "no credential in app state or web storage"
+    },
+    {
+      "do": "logout",
+      "note": "log the first account out (page session and remembered)"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};await until(()=>dk.accounts.get('{{OTHER_WEBID}}')?.status==='ready','second account'); return [dk.accounts.get('{{TEST_WEBID}}').status, dk.accounts.active().webId]",
+      "expect": [
+        "signed-out",
+        "{{OTHER_WEBID}}"
+      ],
+      "note": "only that one is out, also after the page reloaded"
+    },
+    {
+      "do": "eval",
+      "js": "return (await dk.accounts.fetch('{{IDP}}test/private-a.ttl')).status",
+      "expect": 401,
+      "note": "its pod is anonymous again"
+    }
+  ]
+}

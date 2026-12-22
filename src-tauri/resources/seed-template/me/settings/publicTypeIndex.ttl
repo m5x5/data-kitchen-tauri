@@ -1,0 +1,8 @@
+@prefix solid: <http://www.w3.org/ns/solid/terms#>.
+@prefix bookm: <http://www.w3.org/2002/01/bookmark#>.
+
+<> a solid:TypeIndex, solid:ListedDocument.
+
+<#Bookmark> a solid:TypeRegistration;
+    solid:forClass bookm:Bookmark;
+    solid:instance <../public/bookmarks.ttl>.

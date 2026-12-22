@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# dk-curl: curl against Data Kitchen's local pod.
+#
+#   dk-curl [curl options...] <path-or-url>
+#
+# The LAST argument is the target:
+#   ./public/x  or  public/x   relative to the pod ("./" in the app's address bar)
+#   /me/public/x               relative to the server
+#   http://127.0.0.1:<port>/…  as is; other servers are refused, use curl for them
+# Everything else goes to curl (-i, -I, -H, -o …).
+#
+# It reads what anyone may read without a login. The original's dk-curl sent a shared token that let
+# every program with access to a file write to the pod. This pod only accepts Solid logins bound to a
+# key inside the app (DPoP), so there is no such token to send, and private data and writes are
+# answered with 401. Exception, as for any visitor: "append" to me/inbox/ (POST) is open.
+#
+# The port is read from the app's data folder. DK_DATA_DIR selects another one, DK_BASE another server
+# on this Mac, e.g. DK_BASE=http://127.0.0.1:47392
+#
+# Examples:
+#   dk-curl ./profile/card
+#   dk-curl -i ./public/
+#   dk-curl -H 'Accept: application/ld+json' ./profile/card
+set -euo pipefail
+
+usage() { sed -n '2,/^set -euo/p' "$0" | sed -e '$d' -e 's/^# \{0,1\}//'; }
+case "${1:-}" in ''|-h|--help) usage; [ $# -gt 0 ] && exit 0 || exit 2;; esac
+
+data="${DK_DATA_DIR:-$HOME/Library/Application Support/dev.mpeters.datakitchen}"
+base="${DK_BASE:-$(cat "$data/pod/base-url" 2>/dev/null || true)}"
+base="${base%/}"
+if [ -z "$base" ]; then
+  echo "dk-curl: the local pod was never started ($data/pod/base-url is missing). Start Data Kitchen once, or set DK_BASE." >&2
+  exit 1
+fi
+if ! [[ "$base" =~ ^http://(127\.0\.0\.1|localhost|\[::1\]):[0-9]+$ ]]; then
+  echo "dk-curl: $base is not a server on this Mac" >&2
+  exit 1
+fi
+
+args=("$@")
+last=$(( $# - 1 ))
+target="${args[$last]}"
+case "$target" in
+  "$base"|"$base"/*) ;;
+  *://*) echo "dk-curl: $target is not the local pod ($base). Use curl for other servers." >&2; exit 2;;
+  -*)    echo "dk-curl: the last argument must be the path or address, not an option" >&2; exit 2;;
+  /*)    target="$base$target";;
+  *)     target="$base/me/${target#./}";;
+esac
+args[$last]="$target"
+
+# The pod may have moved or stopped since: say so instead of curl's bare "connection refused".
+if ! curl -q -sf -o /dev/null --noproxy '*' --max-time 3 "$base/livez"; then
+  echo "dk-curl: no pod answers at $base. Is Data Kitchen running?" >&2
+  exit 1
+fi
+# -q: ignore ~/.curlrc. --noproxy: never send local requests to a proxy.
+exec curl -q --noproxy '*' "${args[@]}"

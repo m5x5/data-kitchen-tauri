@@ -1,0 +1,33 @@
+{
+  "name": "visual-shots",
+  "timeoutSeconds": 150,
+  "steps": [
+    { "do": "podRunning" },
+    { "do": "theme", "appearance": "light" },
+    { "do": "navigate", "uri": "./public/", "note": "mashlib folder view (local pod)" },
+    { "do": "waitFor", "text": "test", "timeout": 20000 },
+    { "do": "screenshot", "name": "{{TAG}}-folder-light", "wait": 2000 },
+    { "do": "navigate", "uri": "./profile/card#me", "timeout": 30000, "note": "profile on the embedded test pod" },
+    { "do": "waitFor", "selector": ".outline-subject-block, table", "timeout": 20000 },
+    { "do": "screenshot", "name": "{{TAG}}-profile-light", "wait": 3000 },
+    { "do": "navigate", "uri": "kitchen:settings" },
+    { "do": "screenshot", "name": "{{TAG}}-settings-light", "wait": 800 },
+    { "do": "openLogin" },
+    { "do": "screenshot", "name": "{{TAG}}-login-light", "wait": 500 },
+    { "do": "closeOverlays" },
+    { "do": "podPanel", "open": true },
+    { "do": "screenshot", "name": "{{TAG}}-podpanel-light", "wait": 500 },
+    { "do": "podPanel", "open": false },
+    { "do": "theme", "appearance": "dark" },
+    { "do": "navigate", "uri": "kitchen:start" },
+    { "do": "screenshot", "name": "{{TAG}}-start-dark", "wait": 1200 },
+    { "do": "navigate", "uri": "./public/" },
+    { "do": "waitFor", "text": "test", "timeout": 20000 },
+    { "do": "screenshot", "name": "{{TAG}}-folder-dark", "wait": 2000 },
+    { "do": "navigate", "uri": "./profile/card#me", "timeout": 30000 },
+    { "do": "waitFor", "selector": ".outline-subject-block, table", "timeout": 20000 },
+    { "do": "screenshot", "name": "{{TAG}}-profile-dark", "wait": 3000 },
+    { "do": "navigate", "uri": "kitchen:bookmarks" },
+    { "do": "screenshot", "name": "{{TAG}}-bookmarks-dark", "wait": 800 }
+  ]
+}

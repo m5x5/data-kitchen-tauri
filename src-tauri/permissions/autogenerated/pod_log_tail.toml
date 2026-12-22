@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-pod-log-tail"
+description = "Enables the pod_log_tail command without any pre-configured scope."
+commands.allow = ["pod_log_tail"]
+
+[[permission]]
+identifier = "deny-pod-log-tail"
+description = "Denies the pod_log_tail command without any pre-configured scope."
+commands.deny = ["pod_log_tail"]

@@ -1,0 +1,310 @@
+{
+ "name": "80-transfer",
+ "timeoutSeconds": 300,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "setConfig",
+   "patch": {
+    "issuers": [
+     {
+      "name": "Test provider",
+      "uri": "{{IDP}}"
+     }
+    ],
+    "lastIssuer": "{{IDP}}",
+    "restoreTabs": false,
+    "home": "kitchen:start"
+   }
+  },
+  {
+   "do": "eval",
+   "note": "log in at the test provider: account test (remembered login, survives into the next scenario)",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};\nconst ready = () => dk.accounts.get('{{TEST_WEBID}}')?.status === 'ready';\nfor (let i = 0; i < 20 && !ready(); i++) await new Promise(r => setTimeout(r, 100));\nif (ready()) return 'already logged in';\ndk.tabs.go('kitchen:accounts'); (await until(() => document.querySelector('.dk-add-account'), 'add button')).click();\nawait until(() => document.querySelector('#dk-remember-password'), 'form');\nawait window.__TAURI_INTERNALS__.invoke('e2e_fill_account', { who: 'test', email: '#dk-remember-email', password: '#dk-remember-password' });\nawait until(() => document.querySelector('#dk-remember-password').value.length > 8, 'typed');\ndocument.querySelector('#dk-remember-submit').click(); await until(ready, 'login'); return 'logged in'"
+  },
+  {
+   "do": "eval",
+   "note": "log in at the test provider: account other (remembered login, survives into the next scenario)",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};\nconst ready = () => dk.accounts.get('{{OTHER_WEBID}}')?.status === 'ready';\nfor (let i = 0; i < 20 && !ready(); i++) await new Promise(r => setTimeout(r, 100));\nif (ready()) return 'already logged in';\ndk.tabs.go('kitchen:accounts'); (await until(() => document.querySelector('.dk-add-account'), 'add button')).click();\nawait until(() => document.querySelector('#dk-remember-password'), 'form');\nawait window.__TAURI_INTERNALS__.invoke('e2e_fill_account', { who: 'other', email: '#dk-remember-email', password: '#dk-remember-password' });\nawait until(() => document.querySelector('#dk-remember-password').value.length > 8, 'typed');\ndocument.querySelector('#dk-remember-submit').click(); await until(ready, 'login'); return 'logged in'"
+  },
+  {
+   "do": "eval",
+   "note": "test helpers",
+   "js": "\nconst L = dk.store.localBase\nconst T = window.T = {\n  L, O: '{{IDP}}other/',\n  sleep: (ms) => new Promise(r => setTimeout(r, ms)),\n  view: () => document.querySelector('.dk-tab-view:not([hidden])') ?? document.body,\n  async until(f, what, ms = 30000) { const t = Date.now(); while (Date.now() - t < ms) { const v = await f(); if (v) return v; await T.sleep(60) } throw new Error('timed out: ' + what + ' | ' + document.body.innerText.slice(-700)) },\n  shown: (e) => e && (e.offsetParent !== null || getComputedStyle(e).position === 'fixed'),\n  q: (s) => [...document.querySelectorAll(s)].find(T.shown),\n  btn: (t) => [...document.querySelectorAll('button')].find(b => T.shown(b) && !b.disabled && b.textContent.trim().startsWith(t)),\n  async press(t) { (await T.until(() => T.btn(t), 'button ' + t)).click(); await T.sleep(60) },\n  async click(s) { (await T.until(() => { const e = T.q(s); return e && !e.disabled && e }, s)).click(); await T.sleep(60) },\n  async type(s, v) { const e = await T.until(() => T.q(s), s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); await T.sleep(120) },\n  see: (t, ms) => T.until(() => document.body.innerText.includes(t), t, ms),\n  u: (p) => p.startsWith('./') ? L + p.slice(2) : p,\n  f: (p, i) => dk.accounts.fetchFor(T.u(p).startsWith(T.O) ? '{{OTHER_WEBID}}' : '{{TEST_WEBID}}')(T.u(p), { cache: 'no-store', ...i }),\n  async put(p, body, type = 'text/plain') { const r = await T.f(p, { method: 'PUT', headers: { 'content-type': type }, body }); if (!r.ok) throw new Error('PUT ' + p + ' ' + r.status + ' ' + await r.text()) },\n  async del(p) { const r = await T.f(p, { method: 'DELETE' }); if (!r.ok) throw new Error('DELETE ' + p + ' ' + r.status) },\n  text: async (p) => (await T.f(p)).text(),\n  status: async (p) => (await T.f(p)).status,\n  anon: async (p) => T.u(p).startsWith('{{IDP}}') ? (await window.__TAURI_INTERNALS__.invoke('e2e_idp_fetch', { url: T.u(p), method: 'GET', headers: [], bodyBase64: null })).status : (await window.fetch(T.u(p), { credentials: 'omit', cache: 'no-store' })).status,\n  rules: (subject, webId, open) => `@prefix acl: <http://www.w3.org/ns/auth/acl#>. <#o> a acl:Authorization; acl:agent <${webId}>; acl:accessTo <${subject}>; ${subject.endsWith('/') ? `acl:default <${subject}>;` : ''} acl:mode acl:Read, acl:Write, acl:Control.` + (open ? ` <#p> a acl:Authorization; acl:agentClass <http://xmlns.com/foaf/0.1/Agent>; acl:accessTo <${subject}>; acl:mode acl:Read.` : ''),\n  same(what, have, want) { if (JSON.stringify(have) !== JSON.stringify(want)) throw new Error(what + ': ' + JSON.stringify(have) + ', expected ' + JSON.stringify(want)); return what + ' ok' },\n  /** What is stored in the app's own database. */\n  db: (table) => new Promise((ok, no) => { const r = indexedDB.open('dk-transfer', 1); r.onerror = () => no(r.error); r.onsuccess = () => { const q = r.result.transaction(table).objectStore(table).getAll(); q.onsuccess = () => { r.result.close(); ok(q.result) }; q.onerror = () => no(q.error) } }),\n  tags: (dir, names) => Promise.all(names.map(async (n) => (await T.f(dir + n + '.txt', { method: 'HEAD' })).headers.get('etag'))),\n  /** Press \"Sync now\", wait for the end of that run, and return what is stored about it. */\n  async sync() { const at = (await T.db('pairs'))[0].last.at; await T.click('.dk-sync-now'); return T.until(async () => { const [p] = await T.db('pairs'); return p.last.at > at && !T.btn('Cancel') && p }, 'end of the sync', 60000) },\n  noCheckFiles: async (...folders) => { for (const f of folders) if ((await T.text(f)).includes('data-kitchen-check')) throw new Error('check file left in ' + f) },\n}; return L"
+  },
+  {
+   "do": "eval",
+   "note": "a folder in the embedded pod: a private subfolder, a public file, a document with links",
+   "js": "\nawait T.put('./tr/src/a.txt', 'first'); await T.put('./tr/src/pic.bin', 'binary', 'application/octet-stream');\nawait T.put('./tr/src/doc.ttl', `<#it> <http://purl.org/dc/terms/title> \"doc\"; <http://purl.org/dc/terms/relation> <a.txt>; <http://purl.org/dc/terms/creator> <{{TEST_WEBID}}>.`, 'text/turtle');\nawait T.put('./tr/src/open.txt', 'for all'); await T.put('./tr/src/open.txt.acl', T.rules(T.L + 'tr/src/open.txt', '{{TEST_WEBID}}', true), 'text/turtle');\nawait T.put('./tr/src/private/p.txt', 'secret'); await T.put('./tr/src/private/.acl', T.rules(T.L + 'tr/src/private/', '{{TEST_WEBID}}'), 'text/turtle');\nreturn T.same('source seen by strangers', [await T.anon('./tr/src/open.txt'), await T.anon('./tr/src/private/p.txt')], [200, 401])"
+  },
+  {
+   "do": "navigate",
+   "uri": "./tr/src/"
+  },
+  {
+   "do": "eval",
+   "note": "the context menu of the folder offers both, and fills in the page",
+   "js": "\nconst open = async () => { const e = T.view(); const b = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, composed: true, cancelable: true, clientX: b.left + 300, clientY: b.top + 200 })); await T.until(() => T.q('.dk-context-menu'), 'menu') };\nawait open(); if (!T.q('[data-action=sync]')) throw new Error('no sync entry');\nawait T.click('[data-action=transfer]'); const i = await T.until(() => T.q('#dk-transfer-source'), 'page'); return T.same('source', i.value, T.L + 'tr/src/')"
+  },
+  {
+   "do": "eval",
+   "note": "choose a folder in the other pod: another server, another person",
+   "js": "await T.put(T.O + 'inbox/there.txt', 'x'); await T.type('#dk-transfer-into', T.O + 'inbox/'); await T.see('The copy will be'); await T.see('Logged in as other'); return 'ok'"
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-form-light",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-form-dark",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "note": "the check writes nothing",
+   "js": "await T.click('.dk-transfer-check'); const e = await T.until(() => T.q('.dk-transfer-preview'), 'preview'); if (await T.status(T.O + 'inbox/src/') !== 404) throw new Error('written'); return e.innerText.replace(/\\s+/g, ' ').slice(0, 290)"
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-preview-light",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-preview-dark",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "note": "copy",
+   "js": "await T.click('.dk-transfer-start'); const e = await T.until(() => T.q('.dk-transfer-result, .dk-transfer-stopped'), 'result', 60000); if (e.dataset.complete !== 'true' || !/5 files copied/.test(e.innerText)) throw new Error(e.innerText); return e.innerText.replace(/\\s+/g, ' ').slice(0, 290)"
+  },
+  {
+   "do": "eval",
+   "note": "the copy: content, links, the person, and who can read",
+   "js": "\nconst D = T.O + 'inbox/src/'; const doc = await T.text(D + 'doc.ttl'); const g = $rdf.graph(); $rdf.parse(doc, g, D + 'doc.ttl', 'text/turtle');\nT.same('links', ['relation', 'creator'].map(p => g.any($rdf.sym(D + 'doc.ttl#it'), $rdf.sym('http://purl.org/dc/terms/' + p)).value), [D + 'a.txt', '{{OTHER_WEBID}}']);\nT.same('strangers', [await T.anon(D + 'open.txt'), await T.anon(D + 'private/p.txt'), await T.anon(D + 'a.txt')], [200, 401, 401]);\nawait T.noCheckFiles(T.O + 'inbox/', D); return T.same('content', [await T.text(D + 'a.txt'), await T.text(D + 'private/p.txt'), await T.status('./tr/src/a.txt')], ['first', 'secret', 200])"
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-copied-light",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-copied-dark",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "note": "replace: the target is edited between the check and the copy, so nothing is replaced",
+   "js": "\nawait T.put('./tr/src/a.txt', 'second'); dk.tabs.go('kitchen:transfer?' + new URLSearchParams({ view: 'copy', source: T.L + 'tr/src/' }) + '&again=1');\nawait T.until(() => T.q('#dk-transfer-source')?.value === T.L + 'tr/src/', 'form'); await T.type('#dk-transfer-into', T.O + 'inbox/'); await T.press('Replace'); await T.click('.dk-transfer-check');\nconst e = await T.until(() => T.q('.dk-transfer-preview'), 'preview'); if (!/a\\.txt/.test(e.innerText) || !/Will be replaced/.test(e.innerText)) throw new Error(e.innerText);\nawait T.see('An empty check file'); await T.put(T.O + 'inbox/src/a.txt', 'edited there'); await T.click('.dk-transfer-start');\nconst r = await T.until(() => T.q('.dk-transfer-result, .dk-transfer-stopped'), 'result', 60000); if (!/changed in the target after you checked/.test(r.innerText)) throw new Error(r.innerText);\nT.same('kept', await T.text(T.O + 'inbox/src/a.txt'), 'edited there'); await T.noCheckFiles(T.O + 'inbox/src/'); return r.innerText.slice(0, 200)"
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-stopped-light",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-stopped-dark",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "note": "after another check it is replaced",
+   "js": "await T.press('Check again'); await T.until(() => T.q('.dk-transfer-preview'), 'preview'); await T.click('.dk-transfer-start'); const e = await T.until(() => T.q('.dk-transfer-result'), 'result', 60000); if (e.dataset.complete !== 'true') throw new Error(e.innerText); return T.same('replaced', await T.text(T.O + 'inbox/src/a.txt'), 'second')"
+  },
+  {
+   "do": "eval",
+   "note": "remove the originals: a question first",
+   "js": "await T.click('.dk-transfer-remove'); await T.see('There is no undo.'); await T.until(() => document.activeElement?.textContent === 'Cancel', 'focus on Cancel'); return T.same('still there', await T.status('./tr/src/a.txt'), 200)"
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-confirm-light",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-confirm-dark",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "note": "one original is edited now: it stays, the others go",
+   "js": "\nawait T.put('./tr/src/pic.bin', 'edited', 'application/octet-stream'); await T.click('[data-yes=dk-transfer-confirm]'); const e = await T.until(() => T.q('.dk-transfer-removed, .dk-transfer-stopped'), 'removed', 60000);\nT.same('source', [await T.status('./tr/src/a.txt'), await T.status('./tr/src/doc.ttl'), await T.status('./tr/src/private/'), await T.text('./tr/src/pic.bin')], [404, 404, 404, 'edited']);\nT.same('copies', [await T.text(T.O + 'inbox/src/a.txt'), await T.text(T.O + 'inbox/src/private/p.txt')], ['second', 'secret']); await T.noCheckFiles('./tr/src/', T.O + 'inbox/src/'); return e.innerText.replace(/\\s+/g, ' ')"
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-removed-light",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-removed-dark",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "note": "two folders that differ",
+   "js": "\nawait T.put('./tr/notes/one.txt', 'one'); await T.put('./tr/notes/gone.txt', 'will go'); await T.put('./tr/notes/keep1.txt', '1'); await T.put('./tr/notes/keep2.txt', '2');\nawait T.put('./tr/notes/doc.ttl', '<#it> <http://ex.org/name> \"n\"; <http://ex.org/size> \"1\".', 'text/turtle'); await T.put(T.O + 'tr/notes/doc.ttl', '<#it> <http://ex.org/name> \"n\"; <http://ex.org/colour> \"red\".', 'text/turtle'); await T.put(T.O + 'tr/notes/two.txt', 'two');\ndk.tabs.go('kitchen:transfer?view=sync'); await T.see('No folder is synced yet.'); return 'empty list shown'"
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-sync-empty-light",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-sync-empty-dark",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "note": "the first sync is shown and writes nothing before",
+   "js": "\ndk.tabs.go('kitchen:transfer?' + new URLSearchParams({ view: 'sync', source: T.L + 'tr/notes/' })); await T.type('#dk-sync-into', T.O + 'tr/'); await T.until(() => T.q('#dk-sync-second').value === T.O + 'tr/notes/', 'suggestion'); await T.click('.dk-sync-check');\nconst e = await T.until(() => T.q('.dk-sync-preview'), 'preview', 60000); T.same('nothing yet', [await T.status(T.O + 'tr/notes/one.txt'), await T.status('./tr/notes/two.txt'), (await T.db('pairs')).length], [404, 404, 0]); return e.innerText.replace(/\\s+/g, ' ').slice(0, 290)"
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-sync-preview-light",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-sync-preview-dark",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "note": "the first sync",
+   "js": "\nawait T.click('.dk-sync-agree'); await T.until(() => T.q('.dk-sync-pair[data-state=ok]'), 'in sync', 60000);\nT.same('files', [await T.text(T.O + 'tr/notes/one.txt'), await T.text('./tr/notes/two.txt')], ['one', 'two']);\nfor (const p of ['./tr/notes/doc.ttl', T.O + 'tr/notes/doc.ttl']) { const d = await T.text(p); if (!/red/.test(d) || !/size/.test(d)) throw new Error(p + ' ' + d) }\nawait T.noCheckFiles('./tr/notes/', T.O + 'tr/notes/'); const [p] = await T.db('pairs'); T.same('stored', [(await T.db('state')).length, (await T.db('checks')).length, p.review, p.error, p.last.failed], [1, 0, null, null, 0]); return 'stored in IndexedDB'"
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-sync-list-light",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "80-sync-list-dark",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "note": "as if the app had ended while a check file was there",
+   "js": "\nconst name = 'data-kitchen-check-0b6cbd5e-6e0c-4b0a-9f0e-3a4d1c2b5a69.txt'; const url = T.O + 'inbox/' + name; await T.put(url, ''); await T.put(T.O + 'inbox/' + name.replace('0b6c', '1b6c'), '');\nawait new Promise((ok, no) => { const r = indexedDB.open('dk-transfer', 1); r.onsuccess = () => { const t = r.result.transaction('checks', 'readwrite'); t.objectStore('checks').put({ url, webId: '{{OTHER_WEBID}}' }, url); t.oncomplete = () => { r.result.close(); ok() }; t.onerror = () => no(t.error) } }); return 'left behind'"
+  }
+ ]
+}

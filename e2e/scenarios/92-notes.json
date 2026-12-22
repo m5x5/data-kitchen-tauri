@@ -1,0 +1,247 @@
+{
+ "name": "92-notes",
+ "timeoutSeconds": 240,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; dk.store.setConfig({ restoreTabs: false }); return [T.notes.possible, !!document.querySelector('[data-annotate-widget]')]",
+   "expect": [
+    false,
+    false
+   ],
+   "note": "tests start without notes"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; try { await T.start('http://127.0.0.1:4790') } catch (e) { return e.message }",
+   "expect": "Tests never use the real bridge.",
+   "note": "the real bridge is refused"
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:settings"
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; await T.start(bridge); await until(() => T.notes.available); const s = await until(() => document.querySelector('#notes')); s.scrollIntoView({ block: 'center' }); return [s.querySelector('input').checked, s.textContent.includes('stored on your pod, including the text of the marked element'), !!part('toolbar')]",
+   "expect": [
+    true,
+    true,
+    false
+   ],
+   "note": "switch and text in Settings"
+  },
+  {
+   "do": "screenshot",
+   "name": "92-notes-settings-light"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; await pick(document.querySelector('#text-size h2')); await write('Offer a larger size as well'); const saved = part('saved').textContent; const bar = part('toolbar').getBoundingClientRect(); return [saved.includes('kitchen:settings'), saved.includes('Text size'), Math.abs(bar.left + bar.width / 2 - innerWidth / 2) < 2]",
+   "expect": [
+    true,
+    true,
+    true
+   ],
+   "note": "what is saved is shown; toolbar in the middle"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; return part('saved').textContent.includes('Check the text: everything shown here is saved in your pod.')",
+   "expect": true,
+   "note": "says to check the text"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; const box = () => document.querySelector('#notes input'); root().querySelector('[aria-label=\"Annotate elements\"]').click(); await sleep(100); box().click(); const q = await until(() => document.querySelector('#notes [role=alertdialog]')); const on = box().checked; const text = q.textContent; [...q.querySelectorAll('button')].find((b) => b.textContent === 'Keep writing').click(); await sleep(150); return [on, text.includes('You are writing a note'), !!part('draft'), T.notes.available]",
+   "expect": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "note": "switching off asks while a note is being written"
+  },
+  {
+   "do": "screenshot",
+   "name": "92-notes-editor-light"
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "92-notes-editor-dark"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; await save(); const n = await until(async () => (await got()).notes[0]); return [n.project, n.location, n.text, n.elementPath.includes('text-size')]",
+   "expect": [
+    "data-kitchen",
+    "kitchen:settings",
+    "Offer a larger size as well",
+    true
+   ],
+   "note": "the note arrives"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; if (!part('toolbar')) T.run(); (await until(() => part('page-note'))).click(); await until(() => part('draft')); await write('The page is long'); await save(); await until(async () => (await got()).notes.length === 2); if (!part('toolbar')) T.run(); (await until(() => root().querySelector('[aria-label=\"Notes\"]'))).click(); await until(() => parts('item').length === 2); return true",
+   "expect": true,
+   "note": "page note and list"
+  },
+  {
+   "do": "screenshot",
+   "name": "92-notes-list-dark"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; root().querySelector('[aria-label=\"Close notes\"]').click(); if (root().querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => !part('toolbar')); return parts('marker').length >= 1",
+   "expect": true,
+   "note": "marker on the page"
+  },
+  {
+   "do": "navigate",
+   "uri": "./public/"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; await until(() => parts('marker').length === 0); return true",
+   "expect": true,
+   "note": "no markers on another address"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; const el = await until(() => document.querySelector('#OutlineView *')); await pick(document.querySelector('#OutlineView')); await write('A folder'); await save(); const n = await until(async () => (await got()).notes[2]); return n.location",
+   "expect": "{{POD}}public/",
+   "note": "a pod resource keeps its address"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; const n = (await got()).notes[2]; const q = (n.selector ?? []).find((x) => x.type === 'TextQuoteSelector'); return [!/Offer a larger|Text size/.test(JSON.stringify(q ?? '')), performance.getEntriesByType('resource').some((r) => /\\/events/.test(r.name))]",
+   "expect": [
+    true,
+    false
+   ],
+   "note": "no text of other tabs, no event stream"
+  },
+  {
+   "do": "screenshot",
+   "name": "92-notes-pod-dark"
+  },
+  {
+   "do": "newTab",
+   "uri": "kitchen:settings"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; await until(() => parts('marker').length >= 1); return true",
+   "expect": true,
+   "note": "markers follow the tab"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; document.querySelector('#text-size h2').scrollIntoView({ block: 'center' }); const inside = () => { const m = parts('marker')[0]; if (!m) return null; const b = m.getBoundingClientRect(); const x = b.left + b.width / 2, y = b.top + b.height / 2; return x > 0 && y > 0 && x < innerWidth && y < innerHeight && document.elementFromPoint(x, y)?.closest('[data-annotate-widget]') ? { x, y } : null }; const { x, y } = await until(inside); document.elementFromPoint(x, y).dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y })); const below = document.elementFromPoint(x, y); return !!below && !below.closest('[data-annotate-widget]')",
+   "expect": true,
+   "note": "drags go through a marker"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; await sleep(800); await pick(document.querySelector('#text-size h2')); await write('Do not lose this'); await fetch(bridge + '/test/away?ms=5000', { method: 'POST' }); await sleep(300); window.dispatchEvent(new Event('focus')); await until(() => part('away')); return part('draft').querySelector('textarea').value",
+   "expect": "Do not lose this",
+   "note": "the bridge goes away while a note is open"
+  },
+  {
+   "do": "screenshot",
+   "name": "92-notes-away-dark",
+   "wait": 100
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; await save(); const waiting = T.notes.unsent.total; await until(async () => { try { return (await fetch(bridge + '/health')).ok } catch { return false } }, 15000); await T.notes.check(); await until(async () => (await got()).notes.some((n) => n.text === 'Do not lose this')); await sleep(500); return [waiting, (await got()).posted.filter((p) => p.body.text === 'Do not lose this').length, T.notes.unsent.total]",
+   "expect": [
+    1,
+    1,
+    0
+   ],
+   "note": "kept, and sent once when it is back"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; const old = { id: 'local-x', at: new Date(Date.now() - 40 * 864e5).toISOString(), state: 'failed', kind: 'note', note: { id: 'oldnote1234', text: 'An old one', location: 'kitchen:settings', picked: { element: 'x', elementPath: 'x' } } }; await T.notes.turn(false); localStorage.setItem('annotate-widget:outbox:data-kitchen', JSON.stringify([old])); await T.notes.turn(false); const box = await until(() => { const x = [...document.querySelectorAll('#notes')].find((x) => x.offsetParent); return x?.textContent.includes('1 unsent note is kept') && x }); box.scrollIntoView({ block: 'center' }); return box.textContent.includes('older than 30 days')",
+   "expect": true,
+   "note": "unsent notes in Settings while the tool is off"
+  },
+  {
+   "do": "screenshot",
+   "name": "92-notes-unsent-dark"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; const box = [...document.querySelectorAll('#notes')].find((x) => x.offsetParent); const b = (t) => [...box.querySelectorAll('button')].find((b) => b.textContent === t); b('Delete unsent notes').click(); await until(() => b('Delete')); const still = T.notes.unsent.total; b('Delete').click(); await sleep(200); const left = T.notes.unsent.total; await T.notes.turn(true); await until(() => T.notes.available); return [still, left]",
+   "expect": [
+    1,
+    0
+   ],
+   "note": "deleted only after the question"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; T.run(); await until(() => part('toolbar')); root().querySelector('[aria-label=\"Notes\"]').click(); const link = await until(() => part('item-open')); link.click(); const d = await until(() => document.querySelector('#dk-notes-open')); const text = d.textContent; const n = dk.tabs.tabs.length; [...d.querySelectorAll('button')].find((b) => b.textContent === 'Cancel').click(); await sleep(150); root().querySelector('[aria-label=\"Close notes\"]').click(); if (part('toolbar')) T.run(); await sleep(150); return [text.includes('Server: pod.example'), dk.tabs.tabs.length === n]",
+   "expect": [
+    true,
+    true
+   ],
+   "note": "a note's link shows the host first"
+  },
+  {
+   "do": "newTab",
+   "uri": "kitchen:web?url={{WEBENC}}%2Fhealth"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; await sleep(800); T.run(); const d = await until(() => document.querySelector('#dk-notes-web')); return [d.textContent.includes('No notes on web pages'), !!part('toolbar')]",
+   "expect": [
+    true,
+    false
+   ],
+   "note": "web tabs say why there are no notes"
+  },
+  {
+   "do": "screenshot",
+   "name": "92-notes-web-dark",
+   "wait": 900
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; [...document.querySelectorAll('#dk-notes-web button')].find((b) => b.textContent === 'OK').click(); await until(() => !document.querySelector('#dk-notes-web')); return true",
+   "expect": true,
+   "note": "and it closes"
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:settings"
+  },
+  {
+   "do": "eval",
+   "js": "const T = window.dkTestNotes; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 12000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(80) } }; const bridge = '{{WEB}}'.replace('localhost', '127.0.0.1'); const got = async () => (await fetch(bridge + '/test/notes')).json(); const root = () => document.querySelector('[data-annotate-widget]')?.shadowRoot; const part = (id) => root()?.querySelector('[data-testid=\"annotate-' + id + '\"]'); const parts = (id) => [...(root()?.querySelectorAll('[data-testid=\"annotate-' + id + '\"]') ?? [])]; const pick = async (el) => { el.scrollIntoView({ block: 'center' }); if (!root()?.querySelector('[aria-label=\"Annotate elements\"][aria-pressed=\"true\"]')) T.run(); await until(() => part('toolbar')); await sleep(150); const b = el.getBoundingClientRect(); const at = { bubbles: true, cancelable: true, composed: true, clientX: b.left + Math.min(20, b.width / 2), clientY: b.top + b.height / 2 }; document.elementFromPoint(at.clientX, at.clientY).dispatchEvent(new MouseEvent('click', at)); await until(() => part('draft')) }; const write = async (text) => { const f = part('draft').querySelector('textarea'); f.value = text; f.dispatchEvent(new Event('input', { bubbles: true })); await sleep(100) }; const save = async () => { [...part('draft').querySelectorAll('button')].find((b) => b.textContent === 'Save').click(); await sleep(150) }; (await until(() => document.querySelector('#dk-page #notes input') ?? document.querySelector('#notes input'))).click(); await until(() => !T.notes.available); const off = !document.querySelector('[data-annotate-widget]'); const kept = localStorage.getItem('dk-ui:notes'); await T.notes.turn(true); await until(() => T.notes.available); return [off, kept]",
+   "expect": [
+    true,
+    "off"
+   ],
+   "note": "the switch"
+  },
+  {
+   "do": "theme",
+   "appearance": "system"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-music-remove-folder"
+description = "Enables the music_remove_folder command without any pre-configured scope."
+commands.allow = ["music_remove_folder"]
+
+[[permission]]
+identifier = "deny-music-remove-folder"
+description = "Denies the music_remove_folder command without any pre-configured scope."
+commands.deny = ["music_remove_folder"]

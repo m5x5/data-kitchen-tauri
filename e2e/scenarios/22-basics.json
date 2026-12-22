@@ -1,0 +1,226 @@
+{
+ "name": "22-basics",
+ "timeoutSeconds": 240,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "setConfig",
+   "patch": {
+    "issuers": [
+     {
+      "name": "Test provider",
+      "uri": "{{IDP}}"
+     }
+    ],
+    "lastIssuer": "{{IDP}}",
+    "restoreTabs": false,
+    "home": "kitchen:start"
+   }
+  },
+  {
+   "do": "eval",
+   "note": "log in at the test provider: account test (remembered login, survives into the next scenario)",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};\nconst ready = () => dk.accounts.get('{{TEST_WEBID}}')?.status === 'ready';\nfor (let i = 0; i < 20 && !ready(); i++) await new Promise(r => setTimeout(r, 100));\nif (ready()) return 'already logged in';\ndk.tabs.go('kitchen:accounts'); (await until(() => document.querySelector('.dk-add-account'), 'add button')).click();\nawait until(() => document.querySelector('#dk-remember-password'), 'form');\nawait window.__TAURI_INTERNALS__.invoke('e2e_fill_account', { who: 'test', email: '#dk-remember-email', password: '#dk-remember-password' });\nawait until(() => document.querySelector('#dk-remember-password').value.length > 8, 'typed');\ndocument.querySelector('#dk-remember-submit').click(); await until(ready, 'login'); return 'logged in'"
+  },
+  {
+   "do": "eval",
+   "note": "an earlier scenario may have left another account active",
+   "js": "dk.accounts.setActive('{{TEST_WEBID}}'); return dk.accounts.active().webId",
+   "expect": "{{TEST_WEBID}}"
+  },
+  {
+   "do": "setConfig",
+   "patch": {
+    "remoteBase": "{{IDP}}test/",
+    "restoreTabs": false,
+    "home": "./",
+    "bookmarks": [
+     {
+      "id": "bm-local-pod",
+      "label": "Local pod",
+      "uri": "./"
+     },
+     {
+      "id": "bm-local-public",
+      "label": "Local pod: public files",
+      "uri": "./public/"
+     }
+    ]
+   }
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "typeAddress",
+   "text": "./",
+   "note": "./ is the local pod"
+  },
+  {
+   "do": "expectAddressBar",
+   "value": "{{POD}}"
+  },
+  {
+   "do": "expectError",
+   "status": null
+  },
+  {
+   "do": "waitFor",
+   "selector": ".dk-outline",
+   "text": "public"
+  },
+  {
+   "do": "typeAddress",
+   "text": "./public/test.ttl",
+   "note": "SolidOS shows a Turtle file"
+  },
+  {
+   "do": "expectAddressBar",
+   "value": "{{POD}}public/test.ttl"
+  },
+  {
+   "do": "expectError",
+   "status": null
+  },
+  {
+   "do": "waitFor",
+   "text": "Sample Turtle File",
+   "timeout": 20000
+  },
+  {
+   "do": "eval",
+   "note": "databrowser: rendered by a SolidOS pane, with its pane buttons",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<10000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,80))}throw new Error('timed out: '+m)}; const vis=e=>e&&e.offsetParent!==null; const view=()=>document.querySelector('.dk-tab-view:not([hidden])'); const btn=(l,root=document)=>[...root.querySelectorAll('button')].find(b=>vis(b)&&(b.getAttribute('aria-label')===l||b.textContent.trim()===l)); const press=async(l,root)=>{(await until(()=>{const b=btn(l,typeof root==='function'?root():root);return b&&!b.disabled&&b},'button '+l)).click();await new Promise(r=>setTimeout(r,150))}; const at=()=>dk.tabs.current.history.current; const L=dk.store.localBase; const uris=()=>dk.store.config.bookmarks.map(b=>b.uri); const bar=()=>[...document.querySelectorAll('.dk-bookmarks-bar button')].map(b=>b.textContent.trim()); const row=u=>until(()=>[...document.querySelectorAll('tr[data-bookmark]')].find(r=>vis(r)&&r.dataset.bookmark===u),'row '+u); const type=(e,v,ev='input')=>{e.value=v;e.dispatchEvent(new Event(ev,{bubbles:true}))};\n\nconst o=view().querySelector('.dk-outline'); const icons=await until(()=>{const l=[];const walk=r=>{for(const e of r.querySelectorAll('*')){if(e.matches('img, button')&&e.getClientRects().length)l.push(e);if(e.shadowRoot)walk(e.shadowRoot)}};walk(o);return o.innerText.includes('Hello Turtle World!')&&l.length>1&&l},'pane buttons');\nif(!dk.mash.panes.list.length||!dk.mash.kb.statementsMatching(null,null,null,dk.mash.kb.sym(L+'public/test.ttl')).length) throw new Error('no triples in the store');\nreturn icons.length+' controls, '+dk.mash.panes.list.length+' panes: '+o.innerText.replace(/\\s+/g,' ').slice(0,120)"
+  },
+  {
+   "do": "screenshot",
+   "name": "22-databrowser-light",
+   "wait": 600
+  },
+  {
+   "do": "typeAddress",
+   "text": "/profile/card#me",
+   "note": "/ is the remote pod"
+  },
+  {
+   "do": "expectAddressBar",
+   "value": "{{IDP}}test/profile/card#me"
+  },
+  {
+   "do": "expectError",
+   "status": null
+  },
+  {
+   "do": "typeAddress",
+   "text": "@ldp:Container",
+   "note": "@prefix:term is a vocabulary term"
+  },
+  {
+   "do": "expectAddressBar",
+   "value": "http://www.w3.org/ns/ldp#Container"
+  },
+  {
+   "do": "expectError",
+   "status": null
+  },
+  {
+   "do": "waitFor",
+   "text": "Container",
+   "timeout": 20000
+  },
+  {
+   "do": "eval",
+   "note": "address field explains a bad address: @nosuchprefix:x",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<10000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,80))}throw new Error('timed out: '+m)}; const vis=e=>e&&e.offsetParent!==null; const view=()=>document.querySelector('.dk-tab-view:not([hidden])'); const btn=(l,root=document)=>[...root.querySelectorAll('button')].find(b=>vis(b)&&(b.getAttribute('aria-label')===l||b.textContent.trim()===l)); const press=async(l,root)=>{(await until(()=>{const b=btn(l,typeof root==='function'?root():root);return b&&!b.disabled&&b},'button '+l)).click();await new Promise(r=>setTimeout(r,150))}; const at=()=>dk.tabs.current.history.current; const L=dk.store.localBase; const uris=()=>dk.store.config.bookmarks.map(b=>b.uri); const bar=()=>[...document.querySelectorAll('.dk-bookmarks-bar button')].map(b=>b.textContent.trim()); const row=u=>until(()=>[...document.querySelectorAll('tr[data-bookmark]')].find(r=>vis(r)&&r.dataset.bookmark===u),'row '+u); const type=(e,v,ev='input')=>{e.value=v;e.dispatchEvent(new Event(ev,{bubbles:true}))};\n\nconst e=document.getElementById('dk-address'); const before=at(); e.focus(); type(e,'@nosuchprefix:x'); e.form.requestSubmit();\nconst a=await until(()=>document.querySelector('.dk-address [role=alert]'),'message'); if(!a.textContent.includes('Unknown prefix')||at()!==before) throw new Error(a.textContent+' '+at());\ne.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); return a.textContent"
+  },
+  {
+   "do": "eval",
+   "note": "address field explains a bad address: not an address",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<10000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,80))}throw new Error('timed out: '+m)}; const vis=e=>e&&e.offsetParent!==null; const view=()=>document.querySelector('.dk-tab-view:not([hidden])'); const btn=(l,root=document)=>[...root.querySelectorAll('button')].find(b=>vis(b)&&(b.getAttribute('aria-label')===l||b.textContent.trim()===l)); const press=async(l,root)=>{(await until(()=>{const b=btn(l,typeof root==='function'?root():root);return b&&!b.disabled&&b},'button '+l)).click();await new Promise(r=>setTimeout(r,150))}; const at=()=>dk.tabs.current.history.current; const L=dk.store.localBase; const uris=()=>dk.store.config.bookmarks.map(b=>b.uri); const bar=()=>[...document.querySelectorAll('.dk-bookmarks-bar button')].map(b=>b.textContent.trim()); const row=u=>until(()=>[...document.querySelectorAll('tr[data-bookmark]')].find(r=>vis(r)&&r.dataset.bookmark===u),'row '+u); const type=(e,v,ev='input')=>{e.value=v;e.dispatchEvent(new Event(ev,{bubbles:true}))};\n\nconst e=document.getElementById('dk-address'); const before=at(); e.focus(); type(e,'not an address'); e.form.requestSubmit();\nconst a=await until(()=>document.querySelector('.dk-address [role=alert]'),'message'); if(!a.textContent.includes('is not an address')||at()!==before) throw new Error(a.textContent+' '+at());\ne.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); return a.textContent"
+  },
+  {
+   "do": "typeAddress",
+   "text": "./public/test.ttl",
+   "note": "back to the local pod"
+  },
+  {
+   "do": "expectAddressBar",
+   "value": "{{POD}}public/test.ttl"
+  },
+  {
+   "do": "expectError",
+   "status": null
+  },
+  {
+   "do": "eval",
+   "note": "Up: file, folder, pod root, server root; then disabled",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<10000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,80))}throw new Error('timed out: '+m)}; const vis=e=>e&&e.offsetParent!==null; const view=()=>document.querySelector('.dk-tab-view:not([hidden])'); const btn=(l,root=document)=>[...root.querySelectorAll('button')].find(b=>vis(b)&&(b.getAttribute('aria-label')===l||b.textContent.trim()===l)); const press=async(l,root)=>{(await until(()=>{const b=btn(l,typeof root==='function'?root():root);return b&&!b.disabled&&b},'button '+l)).click();await new Promise(r=>setTimeout(r,150))}; const at=()=>dk.tabs.current.history.current; const L=dk.store.localBase; const uris=()=>dk.store.config.bookmarks.map(b=>b.uri); const bar=()=>[...document.querySelectorAll('.dk-bookmarks-bar button')].map(b=>b.textContent.trim()); const row=u=>until(()=>[...document.querySelectorAll('tr[data-bookmark]')].find(r=>vis(r)&&r.dataset.bookmark===u),'row '+u); const type=(e,v,ev='input')=>{e.value=v;e.dispatchEvent(new Event(ev,{bubbles:true}))};\n\nconst seen=[]; for(const want of [L+'public/',L,new URL('/',L).href]){await press('Up');await until(()=>at()===want&&!dk.tabs.current.loading,'Up to '+want+', at '+at());seen.push(at())}\ndk.tabs.go('kitchen:help'); await until(()=>btn('Up')?.disabled,'Up disabled on an internal page'); return seen.join(' > ')"
+  },
+  {
+   "do": "eval",
+   "note": "Bookmarks page: add two, rename, reorder",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<10000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,80))}throw new Error('timed out: '+m)}; const vis=e=>e&&e.offsetParent!==null; const view=()=>document.querySelector('.dk-tab-view:not([hidden])'); const btn=(l,root=document)=>[...root.querySelectorAll('button')].find(b=>vis(b)&&(b.getAttribute('aria-label')===l||b.textContent.trim()===l)); const press=async(l,root)=>{(await until(()=>{const b=btn(l,typeof root==='function'?root():root);return b&&!b.disabled&&b},'button '+l)).click();await new Promise(r=>setTimeout(r,150))}; const at=()=>dk.tabs.current.history.current; const L=dk.store.localBase; const uris=()=>dk.store.config.bookmarks.map(b=>b.uri); const bar=()=>[...document.querySelectorAll('.dk-bookmarks-bar button')].map(b=>b.textContent.trim()); const row=u=>until(()=>[...document.querySelectorAll('tr[data-bookmark]')].find(r=>vis(r)&&r.dataset.bookmark===u),'row '+u); const type=(e,v,ev='input')=>{e.value=v;e.dispatchEvent(new Event(ev,{bubbles:true}))};\n\ndk.tabs.go('kitchen:bookmarks'); const f=await until(()=>[...document.querySelectorAll('input[aria-label=\"New bookmark label\"]')].find(vis)?.form,'form');\nfor(const [l,u] of [['Erstes','./public/test.ttl'],['Zweites','@foaf:Person'],['Drittes','./public/README.txt']]){type(f.querySelector('[aria-label=\"New bookmark label\"]'),l);type(f.querySelector('[aria-label=\"New bookmark address\"]'),u);await new Promise(r=>setTimeout(r,80));f.requestSubmit();await row(u)}\nconst le=(await row('./public/test.ttl')).querySelector('[aria-label=Label]'); type(le,'Größe & Übung'); le.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true})); await until(()=>bar().includes('Größe & Übung'),'renamed in the bar');\nawait press('Move up',await row('@foaf:Person')); const u=uris(); if(u.indexOf('@foaf:Person')!==u.indexOf('./public/test.ttl')-1) throw new Error(u.join(' '));\nawait press('Move down',await row('@foaf:Person')); await press('Move up',await row('@foaf:Person')); return bar().join(' | ')"
+  },
+  {
+   "do": "screenshot",
+   "name": "22-bookmarks-light",
+   "wait": 600
+  },
+  {
+   "do": "eval",
+   "note": "Bookmarks page: remove one; the bar opens a bookmark",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<10000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,80))}throw new Error('timed out: '+m)}; const vis=e=>e&&e.offsetParent!==null; const view=()=>document.querySelector('.dk-tab-view:not([hidden])'); const btn=(l,root=document)=>[...root.querySelectorAll('button')].find(b=>vis(b)&&(b.getAttribute('aria-label')===l||b.textContent.trim()===l)); const press=async(l,root)=>{(await until(()=>{const b=btn(l,typeof root==='function'?root():root);return b&&!b.disabled&&b},'button '+l)).click();await new Promise(r=>setTimeout(r,150))}; const at=()=>dk.tabs.current.history.current; const L=dk.store.localBase; const uris=()=>dk.store.config.bookmarks.map(b=>b.uri); const bar=()=>[...document.querySelectorAll('.dk-bookmarks-bar button')].map(b=>b.textContent.trim()); const row=u=>until(()=>[...document.querySelectorAll('tr[data-bookmark]')].find(r=>vis(r)&&r.dataset.bookmark===u),'row '+u); const type=(e,v,ev='input')=>{e.value=v;e.dispatchEvent(new Event(ev,{bubbles:true}))};\n\nawait press('Delete',await row('./public/README.txt')); await until(()=>!uris().includes('./public/README.txt')&&!bar().includes('Drittes'),'removed');\n[...document.querySelectorAll('.dk-bookmarks-bar button')].find(b=>b.textContent.trim()==='Größe & Übung').click(); await until(()=>at()===L+'public/test.ttl'&&!dk.tabs.current.loading,'opened'); return at()"
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:graph",
+   "note": "loads preact/compat, which rewrites change events"
+  },
+  {
+   "do": "eval",
+   "note": "a bookmark address can be cleared and changed; nothing is saved while typing",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<10000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,80))}throw new Error('timed out: '+m)}; const vis=e=>e&&e.offsetParent!==null; const view=()=>document.querySelector('.dk-tab-view:not([hidden])'); const btn=(l,root=document)=>[...root.querySelectorAll('button')].find(b=>vis(b)&&(b.getAttribute('aria-label')===l||b.textContent.trim()===l)); const press=async(l,root)=>{(await until(()=>{const b=btn(l,typeof root==='function'?root():root);return b&&!b.disabled&&b},'button '+l)).click();await new Promise(r=>setTimeout(r,150))}; const at=()=>dk.tabs.current.history.current; const L=dk.store.localBase; const uris=()=>dk.store.config.bookmarks.map(b=>b.uri); const bar=()=>[...document.querySelectorAll('.dk-bookmarks-bar button')].map(b=>b.textContent.trim()); const row=u=>until(()=>[...document.querySelectorAll('tr[data-bookmark]')].find(r=>vis(r)&&r.dataset.bookmark===u),'row '+u); const type=(e,v,ev='input')=>{e.value=v;e.dispatchEvent(new Event(ev,{bubbles:true}))};\n\ndk.tabs.go('kitchen:bookmarks'); const f=await until(()=>[...document.querySelectorAll('input[aria-label=\"New bookmark label\"]')].find(vis)?.form,'form');\ntype(f.querySelector('[aria-label=\"New bookmark address\"]'),'./public/test.html'); await new Promise(r=>setTimeout(r,80)); f.requestSubmit(); const e=(await row('./public/test.html')).querySelector('[aria-label=Address]'); const was=uris().join();\ne.focus(); type(e,''); await new Promise(r=>setTimeout(r,150)); if(e.value!==''||uris().join()!==was) throw new Error('not cleared, or saved: '+e.value+' '+uris().join());\ne.blur(); const a=await until(()=>e.closest('td').querySelector('[role=alert]'),'reason'); const why=a.textContent; if(uris().join()!==was) throw new Error('an empty address was saved');\ne.focus(); for(const t of ['./p','./public/t','./public/test.txt']){type(e,t); await new Promise(r=>setTimeout(r,60)); if(uris().join()!==was) throw new Error('saved while typing '+t)}\ne.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true})); await until(()=>e.value==='./public/test.html','Escape restores');\ntype(e,'./public/test.txt'); e.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true})); await row('./public/test.txt'); await press('Delete',await row('./public/test.txt')); await until(()=>uris().length===was.split(',').length-1,'deleted'); return why"
+  },
+  {
+   "do": "eval",
+   "note": "the star knows a page that was saved as a shortcut",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<10000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,80))}throw new Error('timed out: '+m)}; const vis=e=>e&&e.offsetParent!==null; const view=()=>document.querySelector('.dk-tab-view:not([hidden])'); const btn=(l,root=document)=>[...root.querySelectorAll('button')].find(b=>vis(b)&&(b.getAttribute('aria-label')===l||b.textContent.trim()===l)); const press=async(l,root)=>{(await until(()=>{const b=btn(l,typeof root==='function'?root():root);return b&&!b.disabled&&b},'button '+l)).click();await new Promise(r=>setTimeout(r,150))}; const at=()=>dk.tabs.current.history.current; const L=dk.store.localBase; const uris=()=>dk.store.config.bookmarks.map(b=>b.uri); const bar=()=>[...document.querySelectorAll('.dk-bookmarks-bar button')].map(b=>b.textContent.trim()); const row=u=>until(()=>[...document.querySelectorAll('tr[data-bookmark]')].find(r=>vis(r)&&r.dataset.bookmark===u),'row '+u); const type=(e,v,ev='input')=>{e.value=v;e.dispatchEvent(new Event(ev,{bubbles:true}))};\n\ndk.tabs.go('./public/'); await until(()=>at()===L+'public/'&&!dk.tabs.current.loading,'open'); await until(()=>btn('Bookmarked'),'star'); dk.tabs.go('kitchen:bookmarks'); await row('./public/'); return 'marked'"
+  },
+  {
+   "do": "eval",
+   "note": "star button: bookmarks this page; a second click opens the list, where it is deleted",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<10000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,80))}throw new Error('timed out: '+m)}; const vis=e=>e&&e.offsetParent!==null; const view=()=>document.querySelector('.dk-tab-view:not([hidden])'); const btn=(l,root=document)=>[...root.querySelectorAll('button')].find(b=>vis(b)&&(b.getAttribute('aria-label')===l||b.textContent.trim()===l)); const press=async(l,root)=>{(await until(()=>{const b=btn(l,typeof root==='function'?root():root);return b&&!b.disabled&&b},'button '+l)).click();await new Promise(r=>setTimeout(r,150))}; const at=()=>dk.tabs.current.history.current; const L=dk.store.localBase; const uris=()=>dk.store.config.bookmarks.map(b=>b.uri); const bar=()=>[...document.querySelectorAll('.dk-bookmarks-bar button')].map(b=>b.textContent.trim()); const row=u=>until(()=>[...document.querySelectorAll('tr[data-bookmark]')].find(r=>vis(r)&&r.dataset.bookmark===u),'row '+u); const type=(e,v,ev='input')=>{e.value=v;e.dispatchEvent(new Event(ev,{bubbles:true}))};\n\ndk.tabs.go('./public/README.txt'); const u=L+'public/README.txt'; await until(()=>at()===u&&!dk.tabs.current.loading,'open'); const n=uris().length;\nawait press('Bookmark this page'); await until(()=>uris().includes(u)&&uris().length===n+1,'bookmarked'); await press('Bookmarked'); await until(()=>at()==='kitchen:bookmarks','list'); if(uris().length!==n+1) throw new Error('bookmarked twice');\nawait press('Delete',await row(u)); await until(()=>uris().length===n,'deleted'); await dk.store.flush(); return uris().join(' | ')"
+  },
+  {
+   "do": "eval",
+   "note": "Help lists the shortcuts and keys",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<10000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,80))}throw new Error('timed out: '+m)}; const vis=e=>e&&e.offsetParent!==null; const view=()=>document.querySelector('.dk-tab-view:not([hidden])'); const btn=(l,root=document)=>[...root.querySelectorAll('button')].find(b=>vis(b)&&(b.getAttribute('aria-label')===l||b.textContent.trim()===l)); const press=async(l,root)=>{(await until(()=>{const b=btn(l,typeof root==='function'?root():root);return b&&!b.disabled&&b},'button '+l)).click();await new Promise(r=>setTimeout(r,150))}; const at=()=>dk.tabs.current.history.current; const L=dk.store.localBase; const uris=()=>dk.store.config.bookmarks.map(b=>b.uri); const bar=()=>[...document.querySelectorAll('.dk-bookmarks-bar button')].map(b=>b.textContent.trim()); const row=u=>until(()=>[...document.querySelectorAll('tr[data-bookmark]')].find(r=>vis(r)&&r.dataset.bookmark===u),'row '+u); const type=(e,v,ev='input')=>{e.value=v;e.dispatchEvent(new Event(ev,{bubbles:true}))};\n\ndk.tabs.go('kitchen:help'); await until(()=>/Data Kitchen Help/.test(view().innerText),'help'); const t=view().innerText; for(const w of ['./public/','/profile/card#me','@schema:Person','⌘L','Address bar']) if(!t.includes(w)) throw new Error('missing '+w); return t.length+' characters'"
+  },
+  {
+   "do": "screenshot",
+   "name": "22-help-light",
+   "wait": 600
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "eval",
+   "note": "About shows version, components and folders",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<10000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,80))}throw new Error('timed out: '+m)}; const vis=e=>e&&e.offsetParent!==null; const view=()=>document.querySelector('.dk-tab-view:not([hidden])'); const btn=(l,root=document)=>[...root.querySelectorAll('button')].find(b=>vis(b)&&(b.getAttribute('aria-label')===l||b.textContent.trim()===l)); const press=async(l,root)=>{(await until(()=>{const b=btn(l,typeof root==='function'?root():root);return b&&!b.disabled&&b},'button '+l)).click();await new Promise(r=>setTimeout(r,150))}; const at=()=>dk.tabs.current.history.current; const L=dk.store.localBase; const uris=()=>dk.store.config.bookmarks.map(b=>b.uri); const bar=()=>[...document.querySelectorAll('.dk-bookmarks-bar button')].map(b=>b.textContent.trim()); const row=u=>until(()=>[...document.querySelectorAll('tr[data-bookmark]')].find(r=>vis(r)&&r.dataset.bookmark===u),'row '+u); const type=(e,v,ev='input')=>{e.value=v;e.dispatchEvent(new Event(ev,{bubbles:true}))};\n\ndk.tabs.go('kitchen:about'); const i=dk.store.info; await until(()=>view().innerText.includes('Version '+i.version),'version'); const t=view().innerText; for(const w of ['Jeff Zucker',i.tauriVersion,i.dataDir,i.logDir,i.appOrigin]) if(!w||!t.includes(w)) throw new Error('missing '+w); const m=await until(()=>/mashlib: *([0-9.]+)/.exec(view().innerText),'mashlib version'); return 'Version '+i.version+', mashlib '+m[1]"
+  },
+  {
+   "do": "screenshot",
+   "name": "22-about-dark",
+   "wait": 600
+  },
+  {
+   "do": "theme",
+   "appearance": "system"
+  }
+ ]
+}

@@ -1,0 +1,156 @@
+{
+ "name": "21-pods",
+ "timeoutSeconds": 300,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "setConfig",
+   "patch": {
+    "issuers": [
+     {
+      "name": "Test provider",
+      "uri": "{{IDP}}"
+     }
+    ],
+    "lastIssuer": "{{IDP}}",
+    "restoreTabs": false,
+    "home": "kitchen:start"
+   }
+  },
+  {
+   "do": "eval",
+   "note": "log in at the test provider: account test (remembered login, survives into the next scenario)",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};\nconst ready = () => dk.accounts.get('{{TEST_WEBID}}')?.status === 'ready';\nfor (let i = 0; i < 20 && !ready(); i++) await new Promise(r => setTimeout(r, 100));\nif (ready()) return 'already logged in';\ndk.tabs.go('kitchen:accounts'); (await until(() => document.querySelector('.dk-add-account'), 'add button')).click();\nawait until(() => document.querySelector('#dk-remember-password'), 'form');\nawait window.__TAURI_INTERNALS__.invoke('e2e_fill_account', { who: 'test', email: '#dk-remember-email', password: '#dk-remember-password' });\nawait until(() => document.querySelector('#dk-remember-password').value.length > 8, 'typed');\ndocument.querySelector('#dk-remember-submit').click(); await until(ready, 'login'); return 'logged in'"
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "note": "log in at the test provider: account other (remembered login, survives into the next scenario)",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};\nconst ready = () => dk.accounts.get('{{OTHER_WEBID}}')?.status === 'ready';\nfor (let i = 0; i < 20 && !ready(); i++) await new Promise(r => setTimeout(r, 100));\nif (ready()) return 'already logged in';\ndk.tabs.go('kitchen:accounts'); (await until(() => document.querySelector('.dk-add-account'), 'add button')).click();\nawait until(() => document.querySelector('#dk-remember-password'), 'form');\nawait window.__TAURI_INTERNALS__.invoke('e2e_fill_account', { who: 'other', email: '#dk-remember-email', password: '#dk-remember-password' });\nawait until(() => document.querySelector('#dk-remember-password').value.length > 8, 'typed');\ndocument.querySelector('#dk-remember-submit').click(); await until(ready, 'login'); return 'logged in'"
+  },
+  {
+   "do": "eval",
+   "note": "test helpers",
+   "js": "const L = dk.store.localBase\nconst T = window.T = {\n  L,\n  sleep: (ms) => new Promise(r => setTimeout(r, ms)),\n  async until(f, what, ms = 20000) { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await f(); if (v) return v; await T.sleep(60) } throw new Error('timed out: ' + what + ' | ' + (document.querySelector('.dk-tab-view:not([hidden])')?.innerText ?? '').slice(-500)) },\n  q: (s) => [...document.querySelectorAll(s)].find(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed'),\n  btn: (t, root = document) => [...root.querySelectorAll('button')].find(b => b.offsetParent !== null && b.textContent.trim().startsWith(t)),\n  async click(x, what) { const e = await T.until(() => { const e = typeof x === 'string' ? T.q(x) : x(); return e && !e.disabled && e }, 'click ' + (what ?? x)); e.click(); await T.sleep(80); return e },\n  set(e, v) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })) },\n  f: (u, i) => dk.accounts.fetchFor('{{TEST_WEBID}}')(u.startsWith('./') ? L + u.slice(2) : u, { cache: 'no-store', ...i }),\n  async put(u, body, type = 'text/plain') { const r = await T.f(u, { method: 'PUT', headers: { 'content-type': type }, body }); if (!r.ok) throw new Error('PUT ' + u + ' ' + r.status) },\n  status: async (u, i) => (await T.f(u, i)).status,\n  anon: async (u) => u.startsWith('{{IDP}}') ? (await window.__TAURI_INTERNALS__.invoke('e2e_idp_fetch', { url: u, method: 'GET', headers: [], bodyBase64: null })).status : (await window.fetch(u.startsWith('./') ? L + u.slice(2) : u, { credentials: 'omit', cache: 'no-store' })).status,\n  open: (q) => { dk.tabs.go('kitchen:files?' + new URLSearchParams(q)) },\n  async plan() { await T.click('.dk-file-check'); await T.until(() => T.q('.dk-file-plan'), 'plan') },\n  text: (s) => T.q(s)?.textContent.trim() ?? null,\n  async start() { await T.click('.dk-file-start') },\n  async result() { const e = await T.until(() => T.q('.dk-file-result'), 'result', 60000); return { ok: e.dataset.ok === 'true', text: e.innerText.replace(/\\s+/g, ' ') } },\n}\n\nObject.assign(T, {\n  pane: (s) => T.q(`.dk-pane[data-side=${s}]`),\n  row: (s, n) => T.until(() => [...T.pane(s).querySelectorAll('[role=option]')].find(e => e.title === n), `${n} in the ${s} pane`),\n  no: async (s, n) => { await T.sleep(300); if ([...T.pane(s).querySelectorAll('[role=option]')].some(e => e.title === n)) throw new Error(n + ' is in the ' + s + ' pane') },\n  ev: (e, type, x, y, o = {}) => e.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y, pointerId: 1, isPrimary: true, ...o })),\n  mid: (e) => { const r = e.getBoundingClientRect(); return [r.x + Math.min(60, r.width / 2), r.y + r.height / 2] },\n  async pick(s, n, o) { const e = await T.row(s, n); T.ev(e, 'pointerdown', ...T.mid(e), o); T.ev(e, 'pointerup', ...T.mid(e), o); e.dispatchEvent(new MouseEvent('click', { bubbles: true, ...o })); await T.sleep(60) },\n  async drag(from, to, drop = true) { const [a, b] = [T.mid(from), T.mid(to)]; T.ev(from, 'pointerdown', ...a); await T.sleep(30); for (let i = 1; i <= 8; i++) { T.ev(window, 'pointermove', a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8); await T.sleep(20) } if (drop) { T.ev(window, 'pointerup', ...b); await T.sleep(80) } },\n  act: (s, a) => T.click(() => T.pane(s).querySelector(`[data-act=${a}]`), a),\n  enter: async (s, n) => { (await T.row(s, n)).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await T.sleep(150) },\n  close: () => T.click(() => T.btn('Close', T.q('[role=dialog]')), 'Close'),\n})"
+  },
+  {
+   "do": "eval",
+   "note": "files to work with",
+   "js": "await T.put('./public/pb/one.txt', 'one');\nawait T.put('./public/pb/s%20p%23a%3F%C3%BC%25.bin', new Uint8Array(200000).map((_, i) => (i * 7) % 256), 'image/x-test');\nawait T.put('./public/pb/sub/deep/n.ttl', '<#a> <http://purl.org/dc/terms/title> \"deep\".', 'text/turtle');\nawait T.put('./public/pb/sub/.acl', `@prefix acl: <http://www.w3.org/ns/auth/acl#>. <#o> a acl:Authorization; acl:agent <{{TEST_WEBID}}>; acl:accessTo <./>; acl:default <./>; acl:mode acl:Read, acl:Write, acl:Control.`, 'text/turtle');\nawait T.f('./public/pb/empty/', { method: 'PUT', headers: { 'content-type': 'text/turtle' }, body: '' });"
+  },
+  {
+   "do": "eval",
+   "note": "two panes: the embedded pod and the pod of the test provider, each with its own login",
+   "js": "const css = '{{IDP}}test/'; localStorage.setItem('dk.pods', JSON.stringify({ panes: { left: { pod: T.L, path: T.L + 'public/pb/' }, right: { pod: css, path: css } } }));\ndk.tabs.go('kitchen:pods'); await T.row('left', 'one.txt'); await T.row('right', 'profile'); return T.pane('right').innerText.replace(/\\s+/g, ' ').slice(0, 200)"
+  },
+  {
+   "do": "screenshot",
+   "name": "30-pods-light",
+   "wait": 600
+  },
+  {
+   "do": "eval",
+   "note": "drag two items over",
+   "js": "await T.pick('left', 'one.txt'); await T.pick('left', 'sub', { metaKey: true });\nawait T.drag(await T.row('left', 'one.txt'), T.pane('right').querySelector('[role=listbox]'), false)"
+  },
+  {
+   "do": "screenshot",
+   "name": "31-pods-drag-light",
+   "wait": 900
+  },
+  {
+   "do": "eval",
+   "note": "drop asks: copy or move; copy to the other server",
+   "js": "const r0 = T.mid(T.pane('right').querySelector('[role=listbox]')); T.ev(window, 'pointerup', ...r0);\nawait T.until(() => T.q('#dk-pod-transfer .dk-file-plan'), 'plan'); return T.text('#dk-pod-transfer [data-plan=total]')"
+  },
+  {
+   "do": "screenshot",
+   "name": "32-pods-transfer-light",
+   "wait": 400
+  },
+  {
+   "do": "eval",
+   "note": "copied to the other pod with its permissions",
+   "js": "await T.start(); const r = await T.result(); if (!r.ok) throw new Error(r.text); await T.close(); await T.row('right', 'one.txt'); await T.row('left', 'one.txt');\nconst s = [await T.status('{{IDP}}test/sub/deep/n.ttl'), await T.anon('{{IDP}}test/sub/deep/n.ttl')].join(); if (s !== '200,401') throw new Error(s); return r.text"
+  },
+  {
+   "do": "eval",
+   "note": "move by drag into a folder of the other pane",
+   "js": "await T.enter('left', 'empty'); await T.until(() => /This folder is empty/.test(T.pane('left').innerText), 'empty folder');\nawait T.drag(await T.row('right', 'one.txt'), T.pane('left').querySelector('[role=listbox]'));\nawait T.click(() => T.btn('Move (delete', T.q('#dk-pod-transfer')), 'Move'); await T.sleep(200); await T.until(() => T.btn('Move 1 file', T.q('#dk-pod-transfer')), 'plan'); await T.start();\nconst r = await T.result(); if (!r.ok) throw new Error(r.text); await T.close(); await T.row('left', 'one.txt'); await T.no('right', 'one.txt'); return r.text"
+  },
+  {
+   "do": "eval",
+   "note": "rename",
+   "js": "await T.pick('left', 'one.txt'); await T.act('left', 'rename'); const i = await T.until(() => T.q('#dk-pod-name input'), 'name'); T.set(i, 'ünï #1.txt'); await T.sleep(50); await T.click(() => T.btn('Continue')); await T.start();\nconst r = await T.result(); if (!r.ok) throw new Error(r.text); await T.close(); await T.row('left', 'ünï #1.txt'); await T.no('left', 'one.txt'); return await (await T.f('./public/pb/empty/%C3%BCn%C3%AF%20%231.txt')).text()",
+   "expect": "one"
+  },
+  {
+   "do": "eval",
+   "note": "new folder and view",
+   "js": "await T.act('left', 'new-folder'); T.set(await T.until(() => T.q('#dk-pod-name input'), 'name'), 'Neu'); await T.sleep(50); await T.click(() => T.btn('Create')); await T.row('left', 'Neu');\nawait T.pick('left', 'ünï #1.txt'); await T.act('left', 'view'); await T.until(() => T.q('#dk-pod-view pre')?.textContent === 'one', 'content'); await T.close(); return 'ok'"
+  },
+  {
+   "do": "eval",
+   "note": "permissions: inherited, then own",
+   "js": "await T.pick('left', 'ünï #1.txt'); await T.act('left', 'permissions'); await T.until(() => T.q('#dk-permissions [data-acl=inherited]'), 'inherited permissions');\nawait T.until(() => T.q('#dk-permissions tr[data-who=public]'), 'public row'); return T.q('#dk-permissions').innerText.replace(/\\s+/g, ' ').slice(0, 220)"
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "eval",
+   "note": "the owner cannot be locked out",
+   "js": "const c = await T.until(() => T.q('#dk-permissions tr[data-who=agent] input[aria-label*=\": Control\"]'), 'control'); c.click(); await T.sleep(100);\nconst t = T.text('.dk-acl-problem'); if (!t || !T.q('.dk-acl-save').disabled) throw new Error('not refused: ' + t); return t"
+  },
+  {
+   "do": "screenshot",
+   "name": "33-pods-permissions-lockout-dark",
+   "wait": 400
+  },
+  {
+   "do": "eval",
+   "note": "make it private",
+   "js": "T.q('#dk-permissions tr[data-who=agent] input[aria-label*=\": Control\"]').click(); await T.sleep(80); await T.click('#dk-permissions tr[data-who=public] button'); await T.click('.dk-acl-save');\nawait T.until(() => T.q('#dk-permissions [data-acl=own]'), 'own permissions'); const u = './public/pb/empty/%C3%BCn%C3%AF%20%231.txt'; const s = [await T.anon(u), await T.status(u)].join(); if (s !== '401,200') throw new Error(s); return s"
+  },
+  {
+   "do": "eval",
+   "note": "back to the folder's permissions",
+   "js": "await T.click(() => T.btn(\"Use the folder's permissions\")); await T.until(() => T.q('#dk-permissions [data-acl=inherited]'), 'inherited'); await T.close(); return String(await T.anon('./public/pb/empty/%C3%BCn%C3%AF%20%231.txt'))",
+   "expect": "200"
+  },
+  {
+   "do": "eval",
+   "note": "keyboard: up, select, delete with confirmation",
+   "js": "const l = () => T.pane('left').querySelector('[role=listbox]'); const key = async (k, o = {}) => { l().dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o })); await T.sleep(80) };\nl().focus(); await key('Backspace'); await T.row('left', 'empty'); await key('Home'); await key('Delete'); await T.until(() => T.q('.dk-file-plan'), 'plan'); await T.start(); await T.until(() => T.q('#dk-file-confirm'), 'confirm')"
+  },
+  {
+   "do": "screenshot",
+   "name": "34-pods-delete-dark",
+   "wait": 400
+  },
+  {
+   "do": "eval",
+   "note": "deleted",
+   "js": "await T.click('.dk-file-confirm-yes'); const r = await T.result(); if (!r.ok) throw new Error(r.text); await T.close(); await T.no('left', 'empty'); return r.text"
+  },
+  {
+   "do": "screenshot",
+   "name": "35-pods-dark",
+   "wait": 500
+  },
+  {
+   "do": "theme",
+   "appearance": "system"
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:start"
+  }
+ ]
+}

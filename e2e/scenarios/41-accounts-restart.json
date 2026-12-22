@@ -1,0 +1,134 @@
+{
+  "name": "41-accounts-restart",
+  "timeoutSeconds": 180,
+  "steps": [
+    {
+      "do": "podRunning"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const want=[\"{{TEST_WEBID}}\", \"{{OTHER_WEBID}}\"]; await until(()=>want.every(w=>dk.accounts.get(w)?.status==='ready'),'logins '+JSON.stringify(dk.accounts.list())); return dk.accounts.list().map(a=>a.webId+' '+a.status+(a.rememberedId?' remembered':'')+(a.session?' session':'')).join(' | ')",
+      "note": "silent login of both after the restart, no password, no redirect"
+    },
+    {
+      "do": "eval",
+      "js": "return dk.accounts.list().map(a=>a.session)",
+      "expect": [
+        false,
+        false
+      ],
+      "note": "without any page session"
+    },
+    {
+      "do": "fetch",
+      "url": "{{IDP}}test/private-a.ttl",
+      "bodyIncludes": "first account"
+    },
+    {
+      "do": "fetch",
+      "url": "{{IDP}}other/private-b.ttl",
+      "bodyIncludes": "second account"
+    },
+    {
+      "do": "navigate",
+      "uri": "kitchen:accounts"
+    },
+    {
+      "do": "click",
+      "selector": "[data-account=\"{{OTHER_WEBID}}\"] .dk-forget"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const p=await until(()=>document.querySelector('#dk-forget-password'),'form'); p.value='definitely-wrong'; document.querySelector('#dk-forget-submit').click(); const e=await until(()=>document.querySelector('[data-testid=forget-error]'),'error'); return e.textContent",
+      "expect": "Not revoked: E-mail or password is wrong. Nothing was deleted.",
+      "note": "revoking fails: said so, nothing deleted"
+    },
+    {
+      "do": "fetch",
+      "url": "{{IDP}}other/private-b.ttl",
+      "note": "login still works"
+    },
+    {
+      "do": "screenshot",
+      "name": "45-forget-failed",
+      "optional": true
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const invoke=window.__TAURI_INTERNALS__.invoke; await until(()=>document.querySelector('#dk-forget-password'),'form'); await invoke('e2e_fill_account',{who:'other',email:'',password:'#dk-forget-password'}); await until(()=>document.querySelector('#dk-forget-password').value.length>8,'typed'); return 'typed'",
+      "note": "type the credentials of account 'other'"
+    },
+    {
+      "do": "click",
+      "selector": "#dk-forget-submit"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};await until(()=>!dk.accounts.get('{{OTHER_WEBID}}'),'forgotten'); return dk.store.ui.toasts.map(t=>t.kind+': '+t.text)",
+      "expect": [
+        "success: Login revoked at the provider and deleted from this Mac"
+      ],
+      "note": "revoked; the app checked that the provider refuses the credential"
+    },
+    {
+      "do": "eval",
+      "js": "return (await dk.accounts.fetch('{{IDP}}other/private-b.ttl')).status",
+      "expect": 401
+    },
+    {
+      "do": "sleep",
+      "ms": 5200
+    },
+    {
+      "do": "fetch",
+      "url": "{{IDP}}test/private-a.ttl",
+      "bodyIncludes": "first account",
+      "note": "the other account is not affected"
+    },
+    {
+      "do": "click",
+      "selector": "[data-account=\"{{TEST_WEBID}}\"] .dk-forget"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const p=await until(()=>document.querySelector('#dk-forget-password'),'form'); p.value='definitely-wrong'; document.querySelector('#dk-forget-submit').click(); const e=await until(()=>document.querySelector('[data-testid=forget-error]'),'error'); return e.textContent",
+      "expect": "Not revoked: E-mail or password is wrong. Nothing was deleted.",
+      "note": "revoking fails: said so, nothing deleted"
+    },
+    {
+      "do": "fetch",
+      "url": "{{IDP}}test/private-a.ttl",
+      "note": "login still works"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};const invoke=window.__TAURI_INTERNALS__.invoke; await until(()=>document.querySelector('#dk-forget-password'),'form'); await invoke('e2e_fill_account',{who:'test',email:'',password:'#dk-forget-password'}); await until(()=>document.querySelector('#dk-forget-password').value.length>8,'typed'); return 'typed'",
+      "note": "type the credentials of account 'test'"
+    },
+    {
+      "do": "click",
+      "selector": "#dk-forget-submit"
+    },
+    {
+      "do": "eval",
+      "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};await until(()=>!dk.accounts.get('{{TEST_WEBID}}'),'forgotten'); return dk.store.ui.toasts.map(t=>t.kind+': '+t.text)",
+      "expect": [
+        "success: Login revoked at the provider and deleted from this Mac"
+      ],
+      "note": "revoked; the app checked that the provider refuses the credential"
+    },
+    {
+      "do": "eval",
+      "js": "return (await dk.accounts.fetch('{{IDP}}test/private-a.ttl')).status",
+      "expect": 401
+    },
+    {
+      "do": "sleep",
+      "ms": 5200
+    },
+    {
+      "do": "expectLoggedIn",
+      "webId": null
+    }
+  ]
+}

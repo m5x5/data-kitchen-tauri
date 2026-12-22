@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-music-folders"
+description = "Enables the music_folders command without any pre-configured scope."
+commands.allow = ["music_folders"]
+
+[[permission]]
+identifier = "deny-music-folders"
+description = "Denies the music_folders command without any pre-configured scope."
+commands.deny = ["music_folders"]

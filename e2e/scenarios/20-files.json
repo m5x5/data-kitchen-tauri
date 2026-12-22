@@ -1,0 +1,159 @@
+{
+ "name": "20-files",
+ "timeoutSeconds": 300,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "setConfig",
+   "patch": {
+    "issuers": [
+     {
+      "name": "Test provider",
+      "uri": "{{IDP}}"
+     }
+    ],
+    "lastIssuer": "{{IDP}}",
+    "restoreTabs": false,
+    "home": "kitchen:start"
+   }
+  },
+  {
+   "do": "eval",
+   "note": "log in at the test provider: account test (remembered login, survives into the next scenario)",
+   "js": "const until=async(f,m)=>{const t=Date.now();while(Date.now()-t<20000){const v=await f();if(v)return v;await new Promise(r=>setTimeout(r,100))}throw new Error('timed out: '+m)};\nconst ready = () => dk.accounts.get('{{TEST_WEBID}}')?.status === 'ready';\nfor (let i = 0; i < 20 && !ready(); i++) await new Promise(r => setTimeout(r, 100));\nif (ready()) return 'already logged in';\ndk.tabs.go('kitchen:accounts'); (await until(() => document.querySelector('.dk-add-account'), 'add button')).click();\nawait until(() => document.querySelector('#dk-remember-password'), 'form');\nawait window.__TAURI_INTERNALS__.invoke('e2e_fill_account', { who: 'test', email: '#dk-remember-email', password: '#dk-remember-password' });\nawait until(() => document.querySelector('#dk-remember-password').value.length > 8, 'typed');\ndocument.querySelector('#dk-remember-submit').click(); await until(ready, 'login'); return 'logged in'"
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "note": "test helpers",
+   "js": "const L = dk.store.localBase\nconst T = window.T = {\n  L,\n  sleep: (ms) => new Promise(r => setTimeout(r, ms)),\n  async until(f, what, ms = 20000) { const t = Date.now(); let v; while (Date.now() - t < ms) { v = await f(); if (v) return v; await T.sleep(60) } throw new Error('timed out: ' + what + ' | ' + (document.querySelector('.dk-tab-view:not([hidden])')?.innerText ?? '').slice(-500)) },\n  q: (s) => [...document.querySelectorAll(s)].find(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed'),\n  btn: (t, root = document) => [...root.querySelectorAll('button')].find(b => b.offsetParent !== null && b.textContent.trim().startsWith(t)),\n  async click(x, what) { const e = await T.until(() => { const e = typeof x === 'string' ? T.q(x) : x(); return e && !e.disabled && e }, 'click ' + (what ?? x)); e.click(); await T.sleep(80); return e },\n  set(e, v) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })) },\n  f: (u, i) => dk.accounts.fetchFor('{{TEST_WEBID}}')(u.startsWith('./') ? L + u.slice(2) : u, { cache: 'no-store', ...i }),\n  async put(u, body, type = 'text/plain') { const r = await T.f(u, { method: 'PUT', headers: { 'content-type': type }, body }); if (!r.ok) throw new Error('PUT ' + u + ' ' + r.status) },\n  status: async (u, i) => (await T.f(u, i)).status,\n  anon: async (u) => u.startsWith('{{IDP}}') ? (await window.__TAURI_INTERNALS__.invoke('e2e_idp_fetch', { url: u, method: 'GET', headers: [], bodyBase64: null })).status : (await window.fetch(u.startsWith('./') ? L + u.slice(2) : u, { credentials: 'omit', cache: 'no-store' })).status,\n  open: (q) => { dk.tabs.go('kitchen:files?' + new URLSearchParams(q)) },\n  async plan() { await T.click('.dk-file-check'); await T.until(() => T.q('.dk-file-plan'), 'plan') },\n  text: (s) => T.q(s)?.textContent.trim() ?? null,\n  async start() { await T.click('.dk-file-start') },\n  async result() { const e = await T.until(() => T.q('.dk-file-result'), 'result', 60000); return { ok: e.dataset.ok === 'true', text: e.innerText.replace(/\\s+/g, ' ') } },\n}"
+  },
+  {
+   "do": "eval",
+   "note": "source: nested folders, special names, binary, a private subfolder",
+   "js": "await T.put('./public/fm-src/one.txt', 'one');\nawait T.put('./public/fm-src/s%20p%23a%3F%C3%BC%25.bin', new Uint8Array(200000).map((_, i) => (i * 7) % 256), 'image/x-test');\nawait T.put('./public/fm-src/sub/deep/n.ttl', '<#a> <http://purl.org/dc/terms/title> \"deep\".', 'text/turtle');\nawait T.put('./public/fm-src/sub/.acl', `@prefix acl: <http://www.w3.org/ns/auth/acl#>. <#o> a acl:Authorization; acl:agent <{{TEST_WEBID}}>; acl:accessTo <./>; acl:default <./>; acl:mode acl:Read, acl:Write, acl:Control.`, 'text/turtle');\nawait T.f('./public/fm-src/empty/', { method: 'PUT', headers: { 'content-type': 'text/turtle' }, body: '' });"
+  },
+  {
+   "do": "eval",
+   "note": "shortcuts in source and target; the plan changes nothing",
+   "js": "T.open({ source: './public/fm-src', target: './public/fm-dst' }); await T.sleep(200); await T.plan();\nif (await T.status('./public/fm-dst/') !== 404) throw new Error('the plan wrote something');\nreturn [T.text('[data-plan=total]'), T.text('[data-plan=conflicts]')].join(' / ')"
+  },
+  {
+   "do": "screenshot",
+   "name": "20-files-plan-light",
+   "wait": 500
+  },
+  {
+   "do": "eval",
+   "note": "copy with permissions",
+   "js": "await T.start(); const r = await T.result(); if (!r.ok) throw new Error(r.text);\nconst a = new Uint8Array(await (await T.f('./public/fm-src/s%20p%23a%3F%C3%BC%25.bin')).arrayBuffer());\nconst res = await T.f('./public/fm-dst/s%20p%23a%3F%C3%BC%25.bin'); const b = new Uint8Array(await res.arrayBuffer());\nif (a.length !== 200000 || a.length !== b.length || a.some((x, i) => x !== b[i])) throw new Error('binary differs');\nif (res.headers.get('content-type') !== 'image/x-test') throw new Error('type ' + res.headers.get('content-type'));\nconst s = [await T.anon('./public/fm-dst/one.txt'), await T.anon('./public/fm-dst/sub/deep/n.ttl')].join();\nif (s !== '200,401') throw new Error('permissions ' + s);\nreturn r.text"
+  },
+  {
+   "do": "screenshot",
+   "name": "21-files-result-light",
+   "wait": 300
+  },
+  {
+   "do": "eval",
+   "note": "conflicts: replace names what will be deleted and asks",
+   "js": "await T.put('./public/fm-dst/one.txt', 'changed'); await T.put('./public/fm-dst/extra/x.txt', 'x');\nawait T.click(() => T.btn('Close')); await T.plan();\nawait T.click(() => [...document.querySelectorAll('[role=radio]')].find(b => b.offsetParent && b.textContent === 'Replace'), 'Replace');\nawait T.until(() => T.text('[data-plan=removals]'), 'removals'); const t = T.text('[data-plan=removals]') + ' / ' + T.text('[data-plan=conflicts]');\nawait T.start(); await T.until(() => T.q('#dk-file-confirm'), 'confirmation'); return t"
+  },
+  {
+   "do": "screenshot",
+   "name": "22-files-confirm-light",
+   "wait": 300
+  },
+  {
+   "do": "eval",
+   "note": "replace after confirmation",
+   "js": "await T.click('.dk-file-confirm-yes'); const r = await T.result(); if (!r.ok) throw new Error(r.text);\nconst s = [await (await T.f('./public/fm-dst/one.txt')).text(), await T.status('./public/fm-dst/extra/x.txt'), await T.status('./public/fm-dst/extra/')].join();\nif (s !== 'one,404,404') throw new Error(s); return r.text"
+  },
+  {
+   "do": "eval",
+   "note": "a folder does not go into itself",
+   "js": "T.open({ source: './public/fm-src/', target: './public/fm-src/sub/in/' }); await T.sleep(200); await T.plan();\nconst t = T.text('.dk-file-plan [role=alert]'); if (!/into itself/.test(t) || !T.q('.dk-file-start').disabled) throw new Error(t); return t"
+  },
+  {
+   "do": "eval",
+   "note": "the root of the pod cannot be deleted",
+   "js": "T.open({ source: './', action: 'delete' }); await T.sleep(200); await T.plan();\nconst t = T.text('.dk-file-plan [role=alert]'); if (!/root of a pod/.test(t) || !T.q('.dk-file-start').disabled) throw new Error(t); return t"
+  },
+  {
+   "do": "theme",
+   "appearance": "dark"
+  },
+  {
+   "do": "screenshot",
+   "name": "23-files-root-refused-dark",
+   "wait": 300
+  },
+  {
+   "do": "eval",
+   "note": "one file fails halfway through a move: it is listed and nothing is deleted",
+   "js": "await T.f('./public/fm-bad/deep/n.ttl/', { method: 'PUT', headers: { 'content-type': 'text/turtle' }, body: '' });\nT.open({ source: './public/fm-dst/', target: './public/fm-bad/', action: 'move' }); await T.sleep(200);\nawait T.put('./public/fm-dst/deep/n.ttl', '<#a> <#b> <#c>.', 'text/turtle');\nawait T.plan(); await T.click(() => [...document.querySelectorAll('[role=radio]')].find(b => b.offsetParent && b.textContent === 'Keep source'), 'Keep source');\nawait T.sleep(500); await T.until(() => T.q('.dk-file-plan'), 'plan'); await T.start(); const r = await T.result();\nif (r.ok || !/deep\\/n\\.ttl/.test(r.text)) throw new Error(r.text);\nconst s = [await T.status('./public/fm-dst/one.txt'), await T.status('./public/fm-dst/deep/n.ttl')].join(); if (s !== '200,200') throw new Error('source ' + s); return r.text.slice(0, 280)"
+  },
+  {
+   "do": "screenshot",
+   "name": "24-files-failure-dark",
+   "wait": 300
+  },
+  {
+   "do": "eval",
+   "note": "move",
+   "js": "T.open({ source: './public/fm-dst/', target: './public/fm-moved/', action: 'move' }); await T.sleep(200); await T.plan(); await T.start(); const r = await T.result(); if (!r.ok) throw new Error(r.text);\nconst s = [await T.status('./public/fm-dst/'), await T.status('./public/fm-dst/sub/.acl'), await T.status('./public/fm-moved/sub/deep/n.ttl'), await T.anon('./public/fm-moved/sub/deep/n.ttl')].join();\nif (s !== '404,404,200,401') throw new Error(s); return r.text"
+  },
+  {
+   "do": "eval",
+   "note": "stop a running move",
+   "js": "await Promise.all(Array.from({ length: 80 }, (_, i) => T.put('./public/fm-many/f' + i + '.txt', 'file ' + i)));\nT.open({ source: './public/fm-many/', target: './public/fm-many2/', action: 'move' }); await T.sleep(200); await T.plan(); await T.start();\nconst b = await T.until(() => T.btn('Stop'), 'Stop button', 5000); await T.until(() => /Moving ([5-9]|\\d\\d)/.test(document.querySelector('.dk-tab-view:not([hidden])').innerText), 'progress'); b.click();\nconst r = await T.result(); if (r.ok || !/^Stopped/.test(r.text)) throw new Error(r.text);\nconst n = (await (await T.f('./public/fm-many/', { headers: { accept: 'text/turtle' } })).text()).match(/#contains/g).length; if (n !== 80) throw new Error('source has ' + n); return r.text.slice(0, 200)"
+  },
+  {
+   "do": "screenshot",
+   "name": "25-files-stopped-dark",
+   "wait": 300
+  },
+  {
+   "do": "eval",
+   "note": "save a folder to this Mac",
+   "js": "T.open({ source: './public/fm-src/', to: 'mac' }); await T.sleep(200); await T.plan(); await T.start(); const r = await T.result(); if (!r.ok) throw new Error(r.text); return r.text"
+  },
+  {
+   "do": "eval",
+   "note": "load a folder from this Mac",
+   "js": "T.open({ target: './public/from-mac/', from: 'mac' }); await T.sleep(200); await T.click(() => T.btn('Choose folder')); await T.plan(); return T.text('[data-plan=total]')"
+  },
+  {
+   "do": "screenshot",
+   "name": "26-files-from-mac-dark",
+   "wait": 300
+  },
+  {
+   "do": "eval",
+   "note": "loaded files arrive with type and content",
+   "js": "await T.start(); const r = await T.result(); if (!r.ok) throw new Error(r.text);\nconst p = await T.f('./public/from-mac/sub/pic%20%C3%BC.png'); const n = (await p.arrayBuffer()).byteLength;\nif (p.headers.get('content-type') !== 'image/png' || n !== 256) throw new Error(p.status + ' ' + p.headers.get('content-type') + ' ' + n); return r.text"
+  },
+  {
+   "do": "eval",
+   "note": "imported folder: nested folders, umlauts, spaces, URL characters, types, empty folder",
+   "js": "const d = './public/from-mac/' + ['Fotos & Größe', 'Übung 1 #2'].map(encodeURIComponent).join('/') + '/';\nconst want = { 'Notiz ß.md': ['text/markdown', '# Größe'], 'seite.html': ['text/html', '<p>hi</p>'], '100% sicher?.txt': ['text/plain', 'ja'], 'LICENSE': ['application/octet-stream', 'MIT'], 'daten.ttl': ['text/turtle', 'Übung'], 'x.jsonld': ['application/ld+json', 'json'] };\nconst list = await (await T.f(d, { headers: { accept: 'text/turtle' } })).text(); const out = [];\nfor (const [n, [type, body]] of Object.entries(want)) {\n  const r = await T.f(d + encodeURIComponent(n)); const b = await r.text(); const got = (r.headers.get('content-type') ?? '').split(';')[0];\n  if (r.status !== 200 || got !== type || (/turtle|ld.json/.test(type) ? !b.includes(body) : b !== body)) throw new Error(n + ': ' + r.status + ' ' + got + ' ' + b.slice(0, 80));\n  out.push(n + ' ' + got);\n}\nconst n = (list.match(/ldp#contains|ldp:contains/g) ?? []).length; if (!n) throw new Error('empty listing: ' + list.slice(0, 200));\nif (await T.status('./public/from-mac/leer/') !== 200) throw new Error('the empty folder is missing');\nreturn out.join(', ')"
+  },
+  {
+   "do": "eval",
+   "note": "delete names target and count",
+   "js": "T.open({ source: './public/fm-many/', action: 'delete' }); await T.sleep(200); await T.plan(); await T.start(); const d = await T.until(() => T.q('#dk-file-confirm'), 'confirmation');\nconst t = d.innerText.replace(/\\s+/g, ' '); if (!/80 files and 1 folder/.test(t) || !/public\\/fm-many\\//.test(t)) throw new Error(t);\nawait T.click('.dk-file-confirm-yes'); const r = await T.result(); if (!r.ok || await T.status('./public/fm-many/') !== 404) throw new Error(r.text); return t.slice(0, 160)"
+  },
+  {
+   "do": "theme",
+   "appearance": "system"
+  },
+  {
+   "do": "navigate",
+   "uri": "kitchen:start"
+  }
+ ]
+}

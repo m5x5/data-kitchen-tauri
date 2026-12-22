@@ -1,0 +1,65 @@
+{
+ "name": "61-archive-real",
+ "timeoutSeconds": 180,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "setConfig",
+   "patch": {
+    "issuers": [
+     {
+      "name": "Test provider",
+      "uri": "{{IDP}}"
+     }
+    ],
+    "lastIssuer": "{{IDP}}",
+    "restoreTabs": false,
+    "home": "kitchen:start"
+   }
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.guarded()",
+   "note": "port 47800 is closed for this run, and attempts are noticed"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.login('{{TEST_WEBID}}')",
+   "note": "remembered login at the local test provider"
+  },
+  {
+   "do": "expectLoggedIn",
+   "webId": "{{TEST_WEBID}}"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.setup('{{POD}}')",
+   "note": "temporary folders in the embedded test pod"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.realProof('{{ARCHIVE}}')",
+   "note": "the real Pod Archive proves itself"
+  },
+  {
+   "do": "navigate",
+   "uri": "./archive-e2e/"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.noOtherLogin('{{IDP}}')",
+   "note": "Pod Archive Test is not logged in to another pod"
+  },
+  {
+   "do": "eval",
+   "js": "const C = await import('{{CHECKS}}/_checks.js'); return C.realOffer('{{POD}}', '{{ARCHIVE}}')",
+   "note": "dropped elsewhere: offered, nothing sent"
+  }
+ ]
+}

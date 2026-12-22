@@ -1,0 +1,13 @@
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix ui:   <http://www.w3.org/ns/ui#> .
+@prefix schema: <http://schema.org/> .
+
+<>
+  a ui:Plugin ;
+  schema:additionalType ui:Link ;
+  ui:label "RoloPod" ;
+  ui:icon <https://rolopod.solidcommunity.au/rolopod/icons/Icon-192.png> ;
+  schema:url <https://rolopod.solidcommunity.au> ;
+  schema:description "Address book with selective sharing." ;
+  dct:publisher "Togaware" ;
+  schema:keywords "Productivity" .

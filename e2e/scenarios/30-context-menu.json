@@ -1,0 +1,111 @@
+{
+ "name": "30-context-menu",
+ "timeoutSeconds": 240,
+ "steps": [
+  {
+   "do": "podRunning"
+  },
+  {
+   "do": "login"
+  },
+  {
+   "do": "expectLoggedIn",
+   "webId": "{{TEST_WEBID}}"
+  },
+  {
+   "do": "theme",
+   "appearance": "light"
+  },
+  {
+   "do": "navigate",
+   "uri": "./public/",
+   "note": "databrowser items"
+  },
+  {
+   "do": "waitFor",
+   "text": "test.ttl",
+   "timeout": 20000
+  },
+  {
+   "do": "eval",
+   "js": "const deep = (r, f) => { for (const n of r.querySelectorAll('*')) { if (f(n)) return n; const x = n.shadowRoot && deep(n.shadowRoot, f); if (x) return x } return null }; const item = () => deep(document, (n) => /test\\.ttl>?$/.test(n.getAttribute('about') ?? '') && n.offsetParent); const inv = window.__TAURI_INTERNALS__.invoke; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const q = (s) => document.querySelector(s); const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }; const menu = async (el) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, clientX: b.left + 8, clientY: b.top + 6 })); await sleep(60); return [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.dataset.action) }; const off = /dk-build-off-features=\\[([^\\]]*)\\]/.exec(globalThis.__dkBuildOff ?? '')?.[1]; if (off === undefined) throw new Error('no build record'); const on = !off.split(',').includes('transfer'); const el = await until(() => item()); const a = await menu(el); if (a.includes('transfer') !== on) throw new Error('transfer entry ' + (on ? 'missing' : 'shown although switched off') + ': ' + JSON.stringify(a)); return a.filter((x) => x !== 'transfer')",
+   "expect": [
+    "rebase",
+    "new-tab",
+    "web",
+    "browser",
+    "copy",
+    "save-pod",
+    "save-mac",
+    "query",
+    "graph",
+    "edit-setup",
+    "up",
+    "back",
+    "forward",
+    "reload",
+    "devtools"
+   ],
+   "note": "all entries on a databrowser item (the transfer entry checked against the build, then left out)"
+  },
+  {
+   "do": "eval",
+   "note": "pod-transfer entries follow the build: shown only when transfer is on",
+   "js": "const deep = (r, f) => { for (const n of r.querySelectorAll('*')) { if (f(n)) return n; const x = n.shadowRoot && deep(n.shadowRoot, f); if (x) return x } return null }; const item = () => deep(document, (n) => /test\\.ttl>?$/.test(n.getAttribute('about') ?? '') && n.offsetParent); const inv = window.__TAURI_INTERNALS__.invoke; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const q = (s) => document.querySelector(s); const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }; const menu = async (el) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, clientX: b.left + 8, clientY: b.top + 6 })); await sleep(60); return [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.dataset.action) }; const off = /dk-build-off-features=\\[([^\\]]*)\\]/.exec(globalThis.__dkBuildOff ?? '')?.[1]; if (off === undefined) throw new Error('no build record: ' + globalThis.__dkBuildOff); const on = !off.split(',').includes('transfer');\nconst folder = deep(document, (n) => /\\/>?$/.test(n.getAttribute('about') ?? '') && n.offsetParent && n.closest('table, ul, .listing, [about]') && n !== document.body);\nconst labels = async (el) => { const a = await menu(el); const l = [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.textContent.trim()); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(80); return { a, l } };\nconst f = await labels(await until(() => item()));\nif (!f.a.length) throw new Error('the menu did not open on the file');\nconst want = ['Copy or move to another pod\u2026'], has = (l, x) => l.some((t) => t.startsWith(x.replace('\u2026', '')));\nfor (const x of want) if (has(f.l, x) !== on) throw new Error((on ? 'missing: ' : 'shown although transfer is off: ') + x + ' | ' + f.l.join(', '));\nlet g = null; if (folder) { g = await labels(folder); if (!g.a.length) throw new Error('the menu did not open on the folder'); for (const x of [...want, 'Keep in sync with another pod\u2026']) if (has(g.l, x) !== on) throw new Error((on ? 'missing on the folder: ' : 'shown on the folder although transfer is off: ') + x + ' | ' + g.l.join(', ')) }\nreturn 'transfer ' + (on ? 'on' : 'off') + ' (build: [' + off + ']); file menu ' + f.a.length + ' entries: ' + f.l.join(' / ') + (g ? ' || folder menu ' + g.a.length + ' entries: ' + g.l.join(' / ') : ' || no folder item on this page')"
+  },
+  {
+   "do": "screenshot",
+   "name": "30-context-menu",
+   "wait": 700
+  },
+  {
+   "do": "eval",
+   "js": "const inv = window.__TAURI_INTERNALS__.invoke; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const q = (s) => document.querySelector(s); const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }; const menu = async (el) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, clientX: b.left + 8, clientY: b.top + 6 })); await sleep(60); return [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.dataset.action) }; const a = document.querySelector('.dk-context-menu'); a.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await sleep(30); const first = document.activeElement.dataset.action; document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); await sleep(30); const second = document.activeElement.dataset.action; document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(30); return [first, second, !!q('.dk-context-menu')]",
+   "expect": [
+    "rebase",
+    "new-tab",
+    false
+   ],
+   "note": "arrow keys and Escape"
+  },
+  {
+   "do": "eval",
+   "js": "const deep = (r, f) => { for (const n of r.querySelectorAll('*')) { if (f(n)) return n; const x = n.shadowRoot && deep(n.shadowRoot, f); if (x) return x } return null }; const item = () => deep(document, (n) => /test\\.ttl>?$/.test(n.getAttribute('about') ?? '') && n.offsetParent); const inv = window.__TAURI_INTERNALS__.invoke; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const q = (s) => document.querySelector(s); const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }; const menu = async (el) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, clientX: b.left + 8, clientY: b.top + 6 })); await sleep(60); return [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.dataset.action) }; const el = item(); await menu(el); q('[data-action=\"rebase\"]').click(); await until(() => /test\\.ttl$/.test(dk.tabs.current.history.current) && !dk.tabs.current.loading); return dk.tabs.current.history.current",
+   "expect": "{{POD}}public/test.ttl",
+   "note": "rebase"
+  },
+  {
+   "do": "eval",
+   "js": "const inv = window.__TAURI_INTERNALS__.invoke; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const q = (s) => document.querySelector(s); const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }; const menu = async (el) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, clientX: b.left + 8, clientY: b.top + 6 })); await sleep(60); return [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.dataset.action) }; await menu(q('#MainContent')); q('[data-action=\"up\"]').click(); await until(() => dk.tabs.current.history.current.endsWith('/public/') && !dk.tabs.current.loading); return dk.tabs.current.history.current",
+   "expect": "{{POD}}public/",
+   "note": "move up a level"
+  },
+  {
+   "do": "eval",
+   "js": "const inv = window.__TAURI_INTERNALS__.invoke; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const q = (s) => document.querySelector(s); const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }; const menu = async (el) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, clientX: b.left + 8, clientY: b.top + 6 })); await sleep(60); return [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.dataset.action) }; const input = q('#dk-address'); const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); input.dispatchEvent(e); return [e.defaultPrevented, !!q('.dk-context-menu')]",
+   "expect": [
+    false,
+    false
+   ],
+   "note": "text fields keep their menu"
+  },
+  {
+   "do": "eval",
+   "js": "const deep = (r, f) => { for (const n of r.querySelectorAll('*')) { if (f(n)) return n; const x = n.shadowRoot && deep(n.shadowRoot, f); if (x) return x } return null }; const item = () => deep(document, (n) => /test\\.ttl>?$/.test(n.getAttribute('about') ?? '') && n.offsetParent); const inv = window.__TAURI_INTERNALS__.invoke; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const q = (s) => document.querySelector(s); const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }; const menu = async (el) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, clientX: b.left + 8, clientY: b.top + 6 })); await sleep(60); return [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.dataset.action) }; const el = await until(() => item()); await menu(el); q('[data-action=\"save-pod\"]').click(); await sleep(300); const uri = dk.tabs.current.history.current; return uri.startsWith('kitchen:files?') && new URLSearchParams(uri.split('?')[1]).get('source')",
+   "expect": "{{POD}}public/test.ttl",
+   "note": "save to a pod opens the filled-in file manager"
+  },
+  {
+   "do": "closeTab"
+  },
+  {
+   "do": "eval",
+   "js": "const deep = (r, f) => { for (const n of r.querySelectorAll('*')) { if (f(n)) return n; const x = n.shadowRoot && deep(n.shadowRoot, f); if (x) return x } return null }; const item = () => deep(document, (n) => /test\\.ttl>?$/.test(n.getAttribute('about') ?? '') && n.offsetParent); const inv = window.__TAURI_INTERNALS__.invoke; const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const q = (s) => document.querySelector(s); const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })) }; const menu = async (el) => { const b = el.getBoundingClientRect(); el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true, clientX: b.left + 8, clientY: b.top + 6 })); await sleep(60); return [...document.querySelectorAll('.dk-context-menu [data-action]')].map((b) => b.dataset.action) }; const el = await until(() => item()); await menu(el); q('[data-action=\"query\"]').click(); await until(() => q('#dk-query-source')); return q('#dk-query-source').value",
+   "expect": "{{POD}}public/test.ttl",
+   "note": "query this item"
+  },
+  {
+   "do": "closeTab"
+  }
+ ]
+}

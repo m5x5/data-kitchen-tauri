@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-pod-stop"
+description = "Enables the pod_stop command without any pre-configured scope."
+commands.allow = ["pod_stop"]
+
+[[permission]]
+identifier = "deny-pod-stop"
+description = "Denies the pod_stop command without any pre-configured scope."
+commands.deny = ["pod_stop"]

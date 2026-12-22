@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-editor-add"
+description = "Enables the editor_add command without any pre-configured scope."
+commands.allow = ["editor_add"]
+
+[[permission]]
+identifier = "deny-editor-add"
+description = "Denies the editor_add command without any pre-configured scope."
+commands.deny = ["editor_add"]

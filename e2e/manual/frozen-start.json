@@ -1,0 +1,12 @@
+{
+  "name": "frozen-start",
+  "description": "The page's main thread is blocked for 14 s before any page script runs (freezeBootMs), as WebKit does while macOS asks about the Keychain. The native watchdog must show its notice after 8 s of visible time, must not reload or replace the page, and must remove the notice once the app answers. Manual: needs the window visible on an unlocked, awake screen; hidden time does not count by design.",
+  "timeoutSeconds": 90,
+  "freezeBootMs": 14000,
+  "steps": [
+    { "do": "expectLoadNotices", "count": 1, "noReload": true, "note": "notice shown once, page not reloaded" },
+    { "do": "podRunning" },
+    { "do": "navigate", "uri": "./public/" },
+    { "do": "expectError", "status": null, "note": "the app works after the freeze" }
+  ]
+}

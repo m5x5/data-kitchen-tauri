@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-accounts-remember-pick"
+description = "Enables the accounts_remember_pick command without any pre-configured scope."
+commands.allow = ["accounts_remember_pick"]
+
+[[permission]]
+identifier = "deny-accounts-remember-pick"
+description = "Denies the accounts_remember_pick command without any pre-configured scope."
+commands.deny = ["accounts_remember_pick"]

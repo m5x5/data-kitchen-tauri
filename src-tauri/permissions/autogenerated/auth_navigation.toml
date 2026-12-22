@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-auth-navigation"
+description = "Enables the auth_navigation command without any pre-configured scope."
+commands.allow = ["auth_navigation"]
+
+[[permission]]
+identifier = "deny-auth-navigation"
+description = "Denies the auth_navigation command without any pre-configured scope."
+commands.deny = ["auth_navigation"]

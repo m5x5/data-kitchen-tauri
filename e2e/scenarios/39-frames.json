@@ -1,0 +1,73 @@
+{
+  "name": "39-frames",
+  "timeoutSeconds": 240,
+  "steps": [
+    {
+      "do": "podRunning"
+    },
+    {
+      "do": "login"
+    },
+    {
+      "do": "expectLoggedIn",
+      "webId": "{{TEST_WEBID}}"
+    },
+    {
+      "do": "fetch",
+      "method": "PUT",
+      "url": "./public/frame.html",
+      "contentType": "text/html",
+      "body": "<!doctype html><title>Pod page</title><h1>Page from a pod</h1><script>\nconst r = {}; const t = (n, f) => { try { r[n] = f() } catch (e) { r[n] = 'blocked' } };\nt('origin', () => self.origin); t('tauriHere', () => typeof window.__TAURI_INTERNALS__); t('tauriParent', () => typeof parent.__TAURI_INTERNALS__); t('storage', () => typeof localStorage.length); t('cookie', () => document.cookie); t('parentPage', () => typeof parent.document.title);\nt('handlers', () => typeof window.webkit.messageHandlers.ipc);\nt('post', () => { window.webkit.messageHandlers.ipc.postMessage(JSON.stringify({ cmd: 'store_write', callback: 1, error: 2, payload: { name: 'e2e-frame', value: { x: 1 } } })); return 'sent' });\nt('popup', () => window.open('about:blank') ? 'opened' : 'blocked');\n(async () => { try { r.ipc = (await fetch('ipc://localhost/pod_stop', { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } })).status } catch (e) { r.ipc = 'blocked' } parent.postMessage({ dkFrame: r }, '*') })()\n</script>",
+      "expect": [
+        200,
+        201,
+        204,
+        205
+      ]
+    },
+    {
+      "do": "eval",
+      "js": "window.dkFrames = []; window.addEventListener('message', (e) => { if (e.data && e.data.dkFrame) window.dkFrames.push([e.origin, e.data.dkFrame]) }); return true",
+      "expect": true
+    },
+    {
+      "do": "navigate",
+      "uri": "./public/frame.html"
+    },
+    {
+      "do": "eval",
+      "js": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; const [from, r] = await until(() => window.dkFrames[0]); const f = document.querySelector('iframe'); return [from, f.getAttribute('sandbox').includes('allow-same-origin'), Object.fromEntries(Object.entries(r).sort(([a], [b]) => (a < b ? -1 : 1)))]",
+      "expect": [
+        "null",
+        false,
+        {
+          "cookie": "",
+          "handlers": "object",
+          "ipc": 500,
+          "origin": "null",
+          "parentPage": "blocked",
+          "popup": "blocked",
+          "post": "sent",
+          "storage": "blocked",
+          "tauriHere": "undefined",
+          "tauriParent": "blocked"
+        }
+      ],
+      "note": "an HTML file from a pod: no origin, no storage, no commands (the handler is visible to it; 500 = refused)"
+    },
+    {
+      "do": "eval",
+      "js": "const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const until = async (f, ms = 15000) => { const t = Date.now(); for (;;) { const v = await f(); if (v) return v; if (Date.now() - t > ms) throw new Error('timeout: ' + f); await sleep(100) } }; await sleep(500); return [(await window.__TAURI_INTERNALS__.invoke('pod_status')).state, await window.__TAURI_INTERNALS__.invoke('store_read', { name: 'e2e-frame' }).catch(() => null)]",
+      "expect": [
+        "running",
+        null
+      ],
+      "note": "its message to the app's handler did nothing"
+    },
+    {
+      "do": "screenshot",
+      "name": "39-pod-page",
+      "wait": 500
+    }
+  ]
+}

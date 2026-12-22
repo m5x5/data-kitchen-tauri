@@ -1,0 +1,7 @@
+{
+  "name": "dk-test-idp",
+  "private": true,
+  "description": "Community Solid Server as a localhost TEST identity provider (+ test pod) for Data Kitchen e2e login tests.",
+  "type": "module",
+  "dependencies": { "@solid/community-server": "7.3.1" }
+}

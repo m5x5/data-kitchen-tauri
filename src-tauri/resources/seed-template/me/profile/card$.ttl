@@ -1,0 +1,25 @@
+@prefix : <#>.
+@prefix foaf: <http://xmlns.com/foaf/0.1/>.
+@prefix solid: <http://www.w3.org/ns/solid/terms#>.
+@prefix vcard: <http://www.w3.org/2006/vcard/ns#>.
+@prefix schema: <http://schema.org/>.
+@prefix space: <http://www.w3.org/ns/pim/space#>.
+@prefix ldp: <http://www.w3.org/ns/ldp#>.
+@prefix owl: <http://www.w3.org/2002/07/owl#>.
+
+<> a foaf:PersonalProfileDocument; foaf:maker :me; foaf:primaryTopic :me.
+
+# The local profile of this app-private pod. The identity that LOGS IN (and owns every ACL here) is the
+# https WebID in owl:sameAs: sparq only accepts https WebIDs in access tokens, and this pod is served
+# over plain http on loopback.
+:me
+    a schema:Person, foaf:Person;
+    vcard:fn "Local Data Kitchen User";
+    foaf:name "Local Data Kitchen User";
+    owl:sameAs <{{OWNER_WEBID}}>;
+    ldp:inbox <../inbox/>;
+    space:preferencesFile <../settings/prefs.ttl>;
+    space:storage <../>;
+    solid:account <../>;
+    solid:privateTypeIndex <../settings/privateTypeIndex.ttl>;
+    solid:publicTypeIndex <../settings/publicTypeIndex.ttl>.
