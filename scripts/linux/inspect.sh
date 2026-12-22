@@ -17,8 +17,16 @@ for d in deb appimage; do
   # Packaging tools may add a library path to the pod server, so its bytes can differ in the AppImage.
   if [ "$(sha256sum "$W/$d/usr/bin/sparq-lws-core" | cut -d' ' -f1)" = "$SIDECAR_SHA256" ]; then echo "ok   $d: the pinned pod server"; else echo "note $d: the pod server was changed by packaging ($(readelf -d "$W/$d/usr/bin/sparq-lws-core" | grep -iE 'r(un)?path' || echo 'no library path'))"; [ $d = appimage ]; check "$d: only the AppImage may do that" $?; fi
   # Names of build machines and hosts anywhere; /home/runner is the public CI machine.
-  hits=$(grep -rlaE '/Users/[A-Za-z]|[a-z0-9-]+\.ts\.net|ghp_[A-Za-z0-9]{20}|gho_[A-Za-z0-9]{20}|BEGIN [A-Z ]*PRIVATE KEY-----[A-Za-z0-9+/=[:space:]]{40}' "$W/$d" | sed "s|$W/||")
-  [ -z "$hits" ]; check "$d: no private paths, hosts or keys ${hits:0:400}" $?
+  hits=$(grep -rlaE '/Users/[A-Za-z]|[a-z0-9-]+\.ts\.net|ghp_[A-Za-z0-9]{20}|gho_[A-Za-z0-9]{20}' "$W/$d" | sed "s|$W/||")
+  [ -z "$hits" ]; check "$d: no private paths, hosts or tokens ${hits:0:400}" $?
+  # Libraries of the system carry the keys of their self-tests: a key there must be in Ubuntu's own copy as well.
+  keys=""
+  while read -r f; do
+    sys="$(ldconfig -p | sed -n "s|.*(libc6,x86-64.*) => \(.*/$(basename "$f")\)$|\1|p" | head -1)"
+    n=$(strings -a "$f" | grep -c 'BEGIN .*PRIVATE KEY'); m=$([ -n "$sys" ] && strings -a "$sys" | grep -c 'BEGIN .*PRIVATE KEY')
+    case "$f" in */usr/bin/*) keys="$keys $f";; *) if [ "$n" = "${m:-none}" ]; then echo "     $(basename "$f"): the same $n self-test keys as in Ubuntu's $sys"; else keys="$keys $f"; fi;; esac
+  done < <(grep -rlaE 'BEGIN [A-Z ]*PRIVATE KEY-----[[:space:]]+[A-Za-z0-9+/=]{40}' "$W/$d")
+  [ -z "$keys" ]; check "$d: no private keys$keys" $?
   homes=$(grep -rhoaE '/home/[a-z][a-z0-9_-]+' "$W/$d/usr/bin" | sort -u | tr '\n' ' '); echo "     home folders named in the programs: ${homes:-none}"
 done
 ls "$W/appimage/usr/share/doc" 2>/dev/null | wc -l | sed 's/^/     documentation folders of bundled libraries in the AppImage: /'
