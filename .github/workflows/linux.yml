@@ -13,6 +13,9 @@ env:
   # The pod server, built outside (backend/SIDECAR.md). An asset of the draft release "build-inputs".
   SIDECAR: sparq-lws-core-x86_64-unknown-linux-gnu
   SIDECAR_SHA256: "93a078604887fd3f0f6e22929924b9f9ebdf5680c3c386f3a9d1e0bd49e336d7"
+  # Licence texts of everything inside, made by scripts/licenses.py with the pod server's source, and the lock files they fit.
+  LICENSES_SHA256: f4fdeb873921fb7380ecae11383d48bdac4b9c85290507707b11207bfd7a636c
+  LICENSES_FOR: e10607c6ce12549a3ca01a904b55253fa83dfe43a8d88c2c78052311c6220036
   ZEROTH_POD: 5f1b94c
   CARGO_TERM_COLOR: never
   CARGO_INCREMENTAL: "0"
@@ -26,8 +29,9 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download build-inputs -R "$GITHUB_REPOSITORY" -p "$SIDECAR" -p 'sparq-LICENSE-*'
+          gh release download build-inputs -R "$GITHUB_REPOSITORY" -p "$SIDECAR" -p LICENSES-linux.txt
           echo "$SIDECAR_SHA256  $SIDECAR" | sha256sum -c -
+          echo "$LICENSES_SHA256  LICENSES-linux.txt" | sha256sum -c -
       - uses: actions/upload-artifact@v4
         with: { name: sidecar, path: ., retention-days: 7 }
 
@@ -60,6 +64,7 @@ jobs:
           (cd app && pnpm install --frozen-lockfile)
           mkdir -p app/src-tauri/binaries
           install -m 755 "sidecar/$SIDECAR" app/src-tauri/binaries/
+          install -m 644 sidecar/LICENSES-linux.txt app/src-tauri/binaries/
           rustup toolchain install stable --profile minimal && rustup default stable && rustc -V
       - name: Compile
         working-directory: app
@@ -83,8 +88,9 @@ jobs:
       - name: Release files
         if: ${{ !cancelled() }}
         working-directory: app
-        env: { VITE_DK_OFF_FEATURES: "transfer,notes" }
+        env: { VITE_DK_OFF_FEATURES: "transfer,notes,e2e" }
         run: |
+          [ "$(cat pnpm-lock.yaml src-tauri/Cargo.lock | sha256sum | cut -d' ' -f1)" = "$LICENSES_FOR" ] || { echo "the packages changed: make the licence texts again (backend/SIDECAR.md)"; exit 1; }
           pnpm tauri build --verbose 2>&1 | tail -80
           scripts/check-release.sh src-tauri/target/release/data-kitchen
           mkdir -p ../release && cp src-tauri/target/release/bundle/deb/*.deb src-tauri/target/release/bundle/appimage/*.AppImage ../release/

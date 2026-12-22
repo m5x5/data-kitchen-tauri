@@ -1,13 +1,33 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "bundle": {
-    "targets": ["deb", "appimage"],
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png"],
+    "targets": [
+      "deb",
+      "appimage"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png"
+    ],
     "linux": {
       "deb": {
-        "depends": ["xdg-utils"],
-        "recommends": ["gnome-keyring | kwalletmanager | keepassxc"],
-        "section": "web"
+        "depends": [
+          "xdg-utils"
+        ],
+        "recommends": [
+          "gnome-keyring | kwalletmanager | keepassxc"
+        ],
+        "section": "web",
+        "files": {
+          "/usr/share/doc/data-kitchen/LICENSES.txt": "binaries/LICENSES-linux.txt"
+        }
+      },
+      "appimage": {
+        "files": {
+          "/usr/share/doc/data-kitchen/LICENSES.txt": "binaries/LICENSES-linux.txt"
+        }
       }
     }
   }
